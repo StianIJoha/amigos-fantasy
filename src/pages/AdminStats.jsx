@@ -149,8 +149,8 @@ export default function AdminStats() {
 
   async function setActiveGameweek(gwId) {
     setSettingActive(gwId)
-    // Deactivate all, then activate selected
-    await supabase.from('gameweeks').update({ is_active: false }).neq('id', '')
+    // Deactivate current active, then activate selected
+    await supabase.from('gameweeks').update({ is_active: false }).eq('is_active', true)
     await supabase.from('gameweeks').update({ is_active: true }).eq('id', gwId)
     const { data: gwData } = await supabase.from('gameweeks').select('*').order('number')
     setGameweeks(gwData || [])
