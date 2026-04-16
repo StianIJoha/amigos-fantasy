@@ -630,6 +630,8 @@ body {
 
   .main-content { padding: 1.5rem 1rem; }
   .player-grid { grid-template-columns: 1fr 1fr; }
+  .player-card { min-width: 0; }
+  .action-btn { font-size: 0.72rem; padding: 0.2rem 0.4rem; }
   .admin-actions { flex-direction: column; align-items: stretch; }
   .score-btn { text-align: center; }
   .pitch-player { width: 72px; }
