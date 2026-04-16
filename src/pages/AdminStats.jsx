@@ -139,7 +139,7 @@ export default function AdminStats() {
     const { error } = await supabase.from('gameweeks').insert({
       number: nextNum,
       label: newLabel.trim(),
-      deadline: newDeadline || null,
+      deadline: newDeadline ? new Date(newDeadline).toISOString() : null,
       is_active: false,
     })
     if (error) {
@@ -175,8 +175,16 @@ export default function AdminStats() {
   }
 
   async function updateDeadline(gwId, deadline) {
-    await supabase.from('gameweeks').update({ deadline: deadline || null }).eq('id', gwId)
-    setGameweeks(prev => prev.map(g => g.id === gwId ? { ...g, deadline } : g))
+    const utc = deadline ? new Date(deadline).toISOString() : null
+    await supabase.from('gameweeks').update({ deadline: utc }).eq('id', gwId)
+    setGameweeks(prev => prev.map(g => g.id === gwId ? { ...g, deadline: utc } : g))
+  }
+
+  function toLocalInputValue(utcString) {
+    if (!utcString) return ''
+    const date = new Date(utcString)
+    const offset = date.getTimezoneOffset() * 60000
+    return new Date(date - offset).toISOString().slice(0, 16)
   }
 
   function formatDeadline(dt) {
@@ -308,7 +316,7 @@ export default function AdminStats() {
                   <input
                     type="datetime-local"
                     className="deadline-input"
-                    defaultValue={gw.deadline ? gw.deadline.slice(0, 16) : ''}
+                    defaultValue={toLocalInputValue(gw.deadline)}
                     onBlur={e => updateDeadline(gw.id, e.target.value)}
                   />
                 </span>
