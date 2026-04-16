@@ -698,7 +698,7 @@ body {
   .nav-username { display: none; }
   .nav-signout { font-size: 0.75rem; padding: 0.25rem 0.6rem; }
 
-  .main-content { padding: 1.5rem 1rem; }
+  .main-content { padding: 1rem 0.75rem; }
   .player-grid { grid-template-columns: 1fr 1fr; }
   .player-card { min-width: 0; }
   .action-btn { font-size: 0.72rem; padding: 0.2rem 0.4rem; }
@@ -709,4 +709,25 @@ body {
   .pitch-player-name { font-size: 0.68rem; max-width: 72px; }
   .pitch-row { gap: 0.4rem; }
   .bench-row { gap: 1rem; }
+
+  /* ── Team page: fit pitch on screen without scrolling ── */
+  .team-page .page-header { margin-bottom: 0.5rem; }
+  .team-page .page-title { font-size: 1.4rem; }
+  .team-page .page-sub { font-size: 0.8rem; }
+  .team-page .gw-navigator-wrap { margin-bottom: 0.4rem; }
+  .team-page .gw-navigator { margin-bottom: 0; }
+  .team-page .deadline-countdown { font-size: 0.75rem; }
+  .team-page .carryover-banner { padding: 0.4rem 0.75rem; font-size: 0.8rem; margin-bottom: 0.5rem; }
+  .team-page .pitch { padding: 0.75rem 0.5rem; gap: 0.75rem; }
+  .team-page .pitch-player { width: 62px; }
+  .team-page .pitch-player-shirt { width: 38px; height: 38px; font-size: 0.6rem; }
+  .team-page .pitch-player-name { font-size: 0.6rem; max-width: 62px; margin-top: 3px; }
+  .team-page .pitch-row { gap: 0.25rem; }
+  .team-page .captain-toggle { font-size: 0.55rem; padding: 0px 4px; }
+  .team-page .captain-badge { width: 13px; height: 13px; font-size: 0.5rem; }
+  .team-page .bench-strip { padding: 0.4rem 0.5rem 0.6rem; }
+  .team-page .bench-label { margin-bottom: 0.4rem; font-size: 0.65rem; }
+  .team-page .bench-row { gap: 0.75rem; }
+  .team-page .pitch-container { margin-bottom: 0.5rem; }
+  .team-page .save-btn { margin-top: 0.5rem; padding: 0.65rem; font-size: 1rem; }
 }
