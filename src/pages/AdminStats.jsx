@@ -291,61 +291,53 @@ export default function AdminStats() {
       {/* ── GAMEWEEKS TAB ── */}
       {adminTab === 'gameweeks' && (
         <>
-          <div className="gw-table-wrapper">
-            <table className="stats-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Label</th>
-                  <th>Deadline</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {gameweeks.map(gw => (
-                  <tr key={gw.id}>
-                    <td>{gw.number}</td>
-                    <td>{gw.label}</td>
-                    <td>
-                      <input
-                        type="datetime-local"
-                        className="deadline-input"
-                        defaultValue={gw.deadline ? gw.deadline.slice(0, 16) : ''}
-                        onBlur={e => updateDeadline(gw.id, e.target.value)}
-                      />
-                    </td>
-                    <td>
-                      {gw.is_active
-                        ? <span className="active-badge">Active</span>
-                        : <span className="inactive-badge">—</span>
-                      }
-                    </td>
-                    <td className="gw-actions">
-                      {gw.is_active ? (
-                        <span className="inactive-badge">—</span>
-                      ) : (
-                        <>
-                          <button
-                            className="set-active-btn"
-                            onClick={() => setActiveGameweek(gw.id)}
-                            disabled={settingActive === gw.id}
-                          >
-                            {settingActive === gw.id ? '...' : 'Set Active'}
-                          </button>
-                          <button
-                            className="delete-gw-btn"
-                            onClick={() => deleteGameweek(gw.id)}
-                          >
-                            Delete
-                          </button>
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="gw-list">
+            <div className="gw-list-header">
+              <span className="gw-col-num">#</span>
+              <span className="gw-col-label">Label</span>
+              <span className="gw-col-deadline">Deadline</span>
+              <span className="gw-col-status">Status</span>
+              <span className="gw-col-actions">Actions</span>
+            </div>
+            {gameweeks.map(gw => (
+              <div key={gw.id} className="gw-list-row">
+                <span className="gw-col-num">{gw.number}</span>
+                <span className="gw-col-label">{gw.label}</span>
+                <span className="gw-col-deadline">
+                  <input
+                    type="datetime-local"
+                    className="deadline-input"
+                    defaultValue={gw.deadline ? gw.deadline.slice(0, 16) : ''}
+                    onBlur={e => updateDeadline(gw.id, e.target.value)}
+                  />
+                </span>
+                <span className="gw-col-status">
+                  {gw.is_active
+                    ? <span className="active-badge">Active</span>
+                    : <span className="inactive-badge">—</span>
+                  }
+                </span>
+                <span className="gw-col-actions">
+                  {!gw.is_active && (
+                    <button
+                      className="set-active-btn"
+                      onClick={() => setActiveGameweek(gw.id)}
+                      disabled={settingActive === gw.id}
+                    >
+                      {settingActive === gw.id ? '...' : 'Set Active'}
+                    </button>
+                  )}
+                  {!gw.is_active && (
+                    <button
+                      className="delete-gw-btn"
+                      onClick={() => deleteGameweek(gw.id)}
+                    >
+                      Delete
+                    </button>
+                  )}
+                </span>
+              </div>
+            ))}
           </div>
 
           <div className="gw-create-form">
