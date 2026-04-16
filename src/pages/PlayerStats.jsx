@@ -27,12 +27,13 @@ export default function PlayerStats() {
           id: s.player_id,
           name: p.name,
           position: p.position,
-          points: 0, goals: 0, assists: 0, clean_sheets: 0,
+          points: 0, goals: 0, penalties: 0, assists: 0, clean_sheets: 0,
           minutes: 0, yellow_cards: 0, red_cards: 0,
         }
       }
       map[s.player_id].points       += s.points_calculated || 0
       map[s.player_id].goals        += s.goals || 0
+      map[s.player_id].penalties    += s.penalties || 0
       map[s.player_id].assists      += s.assists || 0
       map[s.player_id].clean_sheets += s.clean_sheet ? 1 : 0
       map[s.player_id].minutes      += s.minutes_played || 0
@@ -90,7 +91,12 @@ export default function PlayerStats() {
                       <span className={`pos-badge ${player.position.toLowerCase()}`}>
                         {POS_LABELS[player.position]}
                       </span>
-                      <span className="board-name">{player.name}</span>
+                      <span className="board-name">
+                        {player.name}
+                        {cat.key === 'goals' && player.penalties > 0 && (
+                          <span className="board-sub">{player.penalties} pen{player.penalties !== 1 ? 's' : ''}</span>
+                        )}
+                      </span>
                       <span className="board-pts">{player[cat.key]} {player[cat.key] === 1 ? cat.unit : cat.unit + 's'}</span>
                     </div>
                   ))}

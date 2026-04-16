@@ -49,7 +49,7 @@ export default function AdminStats() {
       const existing = data?.find(s => s.player_id === p.id)
       map[p.id] = existing || {
         player_id: p.id, gameweek_id: gwId,
-        minutes_played: 0, goals: 0, assists: 0,
+        minutes_played: 0, goals: 0, assists: 0, penalties: 0,
         clean_sheet: false, yellow_cards: 0, red_cards: 0
       }
     })
@@ -73,6 +73,7 @@ export default function AdminStats() {
       minutes_played: s.minutes_played,
       goals: s.goals,
       assists: s.assists,
+      penalties: s.penalties,
       clean_sheet: s.clean_sheet,
       yellow_cards: s.yellow_cards,
       red_cards: s.red_cards,
@@ -232,7 +233,7 @@ export default function AdminStats() {
             <table className="stats-table">
               <thead>
                 <tr>
-                  <th>Player</th><th>Pos</th><th>Mins</th><th>Goals</th>
+                  <th>Player</th><th>Pos</th><th>Mins</th><th>Goals</th><th>Pens</th>
                   <th>Assists</th><th>CS</th><th>Yellow</th><th>Red</th><th>Pts</th>
                 </tr>
               </thead>
@@ -249,6 +250,8 @@ export default function AdminStats() {
                           onChange={e => updateStat(player.id, 'minutes_played', e.target.value)} /></td>
                         <td><input type="number" min="0" value={s.goals || 0}
                           onChange={e => updateStat(player.id, 'goals', e.target.value)} /></td>
+                        <td><input type="number" min="0" value={s.penalties || 0}
+                          onChange={e => updateStat(player.id, 'penalties', e.target.value)} /></td>
                         <td><input type="number" min="0" value={s.assists || 0}
                           onChange={e => updateStat(player.id, 'assists', e.target.value)} /></td>
                         <td><input type="checkbox" checked={s.clean_sheet || false}

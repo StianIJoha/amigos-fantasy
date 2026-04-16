@@ -501,7 +501,8 @@ body {
   font-size: 1.1rem; font-weight: 800; min-width: 2.5rem;
   color: var(--text-dim);
 }
-.board-name { flex: 1; font-weight: 600; font-size: 1rem; }
+.board-name { flex: 1; font-weight: 600; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+.board-sub { font-size: 0.75rem; font-weight: 500; color: var(--text-dim); }
 .board-pts {
   font-family: 'Barlow Condensed', sans-serif;
   font-size: 1.1rem; font-weight: 800; color: var(--green);
