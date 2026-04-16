@@ -6,7 +6,7 @@ const POS_LABELS = { GK: 'KEE', DEF: 'FOR', MID: 'MID', FWD: 'ANG' }
 export default function PlayerStats() {
   const [aggregated, setAggregated] = useState([])
   const [loading, setLoading] = useState(true)
-  const [open, setOpen] = useState({ 'Top Points': true })
+  const [open, setOpen] = useState({})
 
   useEffect(() => { fetchStats() }, [])
 
