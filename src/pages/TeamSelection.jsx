@@ -31,6 +31,7 @@ export default function TeamSelection() {
   const [carriedOver, setCarriedOver] = useState(null)
   const [noTeam, setNoTeam] = useState(false)
   const [playerPoints, setPlayerPoints] = useState({})
+  const [playerMinutes, setPlayerMinutes] = useState({})
   const [benchOrder, setBenchOrder] = useState([]) // ordered array of bench player IDs
 
   const isHistorical = selectedGw && activeGw && selectedGw.id !== activeGw.id
@@ -97,19 +98,25 @@ export default function TeamSelection() {
     setCaptain(null)
     setMyScore(null)
     setPlayerPoints({})
+    setPlayerMinutes({})
     setBenchOrder([])
 
     const [{ data: selData }, { data: statsData }] = await Promise.all([
       supabase.from('selections').select('*').eq('user_id', uid).eq('gameweek_id', gw.id),
-      supabase.from('gameweek_stats').select('player_id, points_calculated').eq('gameweek_id', gw.id),
+      supabase.from('gameweek_stats').select('player_id, points_calculated, minutes_played').eq('gameweek_id', gw.id),
     ])
 
     const isActive = activeGw ? gw.id === activeGw.id : false
 
     if (statsData?.length) {
       const pts = {}
-      statsData.forEach(s => { pts[s.player_id] = s.points_calculated || 0 })
+      const mins = {}
+      statsData.forEach(s => {
+        pts[s.player_id] = s.points_calculated || 0
+        mins[s.player_id] = s.minutes_played ?? undefined
+      })
       setPlayerPoints(pts)
+      setPlayerMinutes(mins)
     }
 
     if (selData?.length) {
@@ -293,6 +300,29 @@ export default function TeamSelection() {
   const benchPlayers = squad.filter(id => !starters.includes(id))
   const displayBench = benchOrder.length > 0 ? benchOrder : benchPlayers
 
+  // ── Auto-sub effective lineup (historical only) ────────────────────────
+  function computeEffectiveLineup(starterIds, benchIds) {
+    const effective = [...starterIds]
+    const subbedIn = new Set()
+    const subbedOut = new Set()
+    for (let i = 0; i < effective.length; i++) {
+      const sid = effective[i]
+      if (playerMinutes[sid] !== 0) continue
+      const starter = players.find(p => p.id === sid)
+      for (const bid of benchIds) {
+        if (subbedIn.has(bid)) continue
+        const bencher = players.find(p => p.id === bid)
+        if ((playerMinutes[bid] ?? 0) === 0) continue
+        if ((starter?.position === 'GK') !== (bencher?.position === 'GK')) continue
+        effective[i] = bid
+        subbedIn.add(bid)
+        subbedOut.add(sid)
+        break
+      }
+    }
+    return { effective, subbedIn, subbedOut }
+  }
+
   // ── Gameweek navigator ─────────────────────────────────────────────────
   const gwIndex = allGameweeks.findIndex(g => g.id === selectedGw?.id)
   const canGoNewer = gwIndex > 0
@@ -324,6 +354,12 @@ export default function TeamSelection() {
   // ── TEAM VIEW ──────────────────────────────────────────────────────────
   if (showTeamView || (isHistorical && !noTeam && squad.length > 0)) {
     const selIsStarter = selectedPlayer ? starters.includes(selectedPlayer) : null
+
+    const hasStats = Object.keys(playerMinutes).length > 0
+    const { effective: effectiveStarters, subbedIn, subbedOut } =
+      (isHistorical && hasStats)
+        ? computeEffectiveLineup(starters, displayBench)
+        : { effective: starters, subbedIn: new Set(), subbedOut: new Set() }
 
     return (
       <div className="page team-page">
@@ -370,7 +406,7 @@ export default function TeamSelection() {
         <div className="pitch-container">
           <div className="pitch">
             {['FWD', 'MID', 'DEF', 'GK'].map(pos => {
-              const rowPlayers = starters
+              const rowPlayers = effectiveStarters
                 .map(id => players.find(p => p.id === id))
                 .filter(p => p?.position === pos)
               if (rowPlayers.length === 0) return null
@@ -379,6 +415,7 @@ export default function TeamSelection() {
                   {rowPlayers.map(player => {
                     const isSelected = selectedPlayer === player.id
                     const isSwapTarget = !isHistorical && selectedPlayer && !selIsStarter && selectedPlayer !== player.id
+                    const wasSubbedIn = subbedIn.has(player.id)
                     return (
                       <div
                         key={player.id}
@@ -386,6 +423,7 @@ export default function TeamSelection() {
                         onClick={() => handlePitchClick(player.id)}
                       >
                         {captain === player.id && <span className="captain-badge">C</span>}
+                        {wasSubbedIn && <span className="sub-in-badge">↑</span>}
                         <div className="pitch-player-shirt">{POS_NOR[player.position]}</div>
                         <div className="pitch-player-name">{shortName(player.name)}</div>
                         {isHistorical && playerPoints[player.id] !== undefined && (
@@ -415,13 +453,15 @@ export default function TeamSelection() {
                 const isSelected = selectedPlayer === id
                 const isSwapTarget = !isHistorical && selectedPlayer && selIsStarter && selectedPlayer !== id
                 const canReorder = !isHistorical && !isLocked
+                const wasSubbedIn = subbedIn.has(id)
                 return (
                   <div key={id} className="bench-player-wrap">
                     <div
-                      className={`pitch-player bench pos-${player?.position.toLowerCase()}${isSelected ? ' selected' : ''}${isSwapTarget ? ' swap-target' : ''}`}
+                      className={`pitch-player bench pos-${player?.position.toLowerCase()}${isSelected ? ' selected' : ''}${isSwapTarget ? ' swap-target' : ''}${wasSubbedIn ? ' subbed-in' : ''}`}
                       onClick={() => handlePitchClick(id)}
                     >
                       <span className="bench-priority">{idx + 1}</span>
+                      {wasSubbedIn && <span className="sub-in-badge">↑</span>}
                       <div className="pitch-player-shirt">{POS_NOR[player?.position]}</div>
                       <div className="pitch-player-name">{shortName(player?.name)}</div>
                       {isHistorical && playerPoints[id] !== undefined && (
@@ -434,6 +474,18 @@ export default function TeamSelection() {
                         <button className="bench-arrow" onClick={e => { e.stopPropagation(); moveBenchPlayer(idx, 1) }} disabled={idx === displayBench.length - 1}>›</button>
                       </div>
                     )}
+                  </div>
+                )
+              })}
+              {isHistorical && [...subbedOut].map(id => {
+                const player = players.find(p => p.id === id)
+                return (
+                  <div key={id} className="bench-player-wrap">
+                    <div className={`pitch-player bench pos-${player?.position.toLowerCase()} subbed-out`}>
+                      <span className="sub-out-badge">↓</span>
+                      <div className="pitch-player-shirt">{POS_NOR[player?.position]}</div>
+                      <div className="pitch-player-name">{shortName(player?.name)}</div>
+                    </div>
                   </div>
                 )
               })}
