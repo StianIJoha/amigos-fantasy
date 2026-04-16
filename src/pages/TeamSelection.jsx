@@ -9,17 +9,19 @@ export default function TeamSelection() {
   const { user } = useAuth()
   const [players, setPlayers] = useState([])
   const [gameweek, setGameweek] = useState(null)
-  const [squad, setSquad] = useState([])       // 8 selected player ids
-  const [starters, setStarters] = useState([]) // 5 starter ids
-  const [captain, setCaptain] = useState(null) // 1 captain id
+  const [squad, setSquad] = useState([])
+  const [starters, setStarters] = useState([])
+  const [captain, setCaptain] = useState(null)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
   const [myScore, setMyScore] = useState(null)
+  const [editMode, setEditMode] = useState(false)
+  const [selectedPlayer, setSelectedPlayer] = useState(null)
 
-  useEffect(() => {
-    fetchData()
-  }, [user])
+  const showTeamView = squad.length === 8 && !editMode
+
+  useEffect(() => { fetchData() }, [user])
 
   async function fetchData() {
     const [{ data: playerData }, { data: gwData }] = await Promise.all([
@@ -52,6 +54,7 @@ export default function TeamSelection() {
     }
   }
 
+  // ── Pick mode ──────────────────────────────────────────────────────────
   function toggleSquad(playerId) {
     if (squad.includes(playerId)) {
       setSquad(squad.filter(id => id !== playerId))
@@ -74,16 +77,63 @@ export default function TeamSelection() {
     }
   }
 
-  function toggleCaptain(playerId) {
+  // ── Pitch view ─────────────────────────────────────────────────────────
+  function handlePitchClick(playerId) {
+    setError('')
+    const isStarter = starters.includes(playerId)
+
+    if (!selectedPlayer) {
+      if (!isStarter && starters.length < 5) {
+        setStarters(prev => [...prev, playerId])
+        return
+      }
+      setSelectedPlayer(playerId)
+      return
+    }
+
+    if (selectedPlayer === playerId) {
+      setSelectedPlayer(null)
+      return
+    }
+
+    const selIsStarter = starters.includes(selectedPlayer)
+
+    if (selIsStarter !== isStarter) {
+      const movingToBench = selIsStarter ? selectedPlayer : playerId
+      const movingToStarters = selIsStarter ? playerId : selectedPlayer
+
+      // Validate: resulting XI must still have at least 1 of each position
+      const newStarters = starters.filter(id => id !== movingToBench).concat(movingToStarters)
+      const newStarterPlayers = newStarters.map(id => players.find(p => p.id === id))
+      for (const pos of POSITIONS) {
+        if (!newStarterPlayers.some(p => p?.position === pos)) {
+          setError(`Must keep at least 1 ${POSITION_LABELS[pos]} in your starting XI`)
+          setSelectedPlayer(null)
+          return
+        }
+      }
+
+      setError('')
+      setStarters(newStarters)
+      if (captain === movingToBench) setCaptain(null)
+      setSelectedPlayer(null)
+      return
+    }
+
+    setSelectedPlayer(playerId)
+  }
+
+  function toggleCaptain(e, playerId) {
+    e.stopPropagation()
     if (!starters.includes(playerId)) return
     setCaptain(captain === playerId ? null : playerId)
   }
 
+  // ── Save ───────────────────────────────────────────────────────────────
   function validateSelection() {
     if (squad.length !== 8) return 'Select exactly 8 players for your squad'
     if (starters.length !== 5) return 'Select exactly 5 starters'
     if (!captain) return 'Select a captain'
-
     const starterPlayers = players.filter(p => starters.includes(p.id))
     const positions = starterPlayers.map(p => p.position)
     for (const pos of POSITIONS) {
@@ -98,13 +148,11 @@ export default function TeamSelection() {
     setError('')
     setSaving(true)
 
-    // Delete existing selections
     await supabase.from('selections')
       .delete()
       .eq('user_id', user.id)
       .eq('gameweek_id', gameweek.id)
 
-    // Insert new
     const rows = squad.map(playerId => ({
       user_id: user.id,
       gameweek_id: gameweek.id,
@@ -119,9 +167,104 @@ export default function TeamSelection() {
     setSaving(false)
   }
 
-  const squadCount = squad.length
-  const startersCount = starters.length
+  const benchPlayers = squad.filter(id => !starters.includes(id))
 
+  // ── TEAM VIEW ──────────────────────────────────────────────────────────
+  if (showTeamView) {
+    const selIsStarter = selectedPlayer ? starters.includes(selectedPlayer) : null
+
+    return (
+      <div className="page team-page">
+        <div className="page-header">
+          <div>
+            <h2 className="page-title">{gameweek?.label || 'No Active Gameweek'}</h2>
+            <p className="page-sub">
+              {selectedPlayer
+                ? `Select a player to swap with ${players.find(p => p.id === selectedPlayer)?.name.split(' ').slice(-1)[0]}`
+                : 'Tap a player to swap · Tap C to captain'}
+            </p>
+          </div>
+          <div className="header-right">
+            {myScore !== null && (
+              <div className="score-badge">
+                <span className="score-num">{myScore}</span>
+                <span className="score-label">pts</span>
+              </div>
+            )}
+            <button className="secondary-btn" onClick={() => { setEditMode(true); setSelectedPlayer(null) }}>
+              Edit Squad
+            </button>
+          </div>
+        </div>
+
+        <div className="pitch-container">
+          <div className="pitch">
+            {['FWD', 'MID', 'DEF', 'GK'].map(pos => {
+              const rowPlayers = starters
+                .map(id => players.find(p => p.id === id))
+                .filter(p => p?.position === pos)
+              if (rowPlayers.length === 0) return null
+              return (
+                <div key={pos} className="pitch-row">
+                  {rowPlayers.map(player => {
+                    const isSelected = selectedPlayer === player.id
+                    const isSwapTarget = selectedPlayer && !selIsStarter && selectedPlayer !== player.id
+                    return (
+                      <div
+                        key={player.id}
+                        className={`pitch-player pos-${pos.toLowerCase()}${isSelected ? ' selected' : ''}${captain === player.id ? ' is-captain' : ''}${isSwapTarget ? ' swap-target' : ''}`}
+                        onClick={() => handlePitchClick(player.id)}
+                      >
+                        {captain === player.id && <span className="captain-badge">C</span>}
+                        <div className="pitch-player-shirt" />
+                        <div className="pitch-player-name">{player.name.split(' ').slice(-1)[0]}</div>
+                        <button
+                          className={`captain-toggle${captain === player.id ? ' active' : ''}`}
+                          onClick={e => toggleCaptain(e, player.id)}
+                        >C</button>
+                      </div>
+                    )
+                  })}
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="bench-strip">
+            <div className="bench-label">Bench</div>
+            <div className="bench-row">
+              {benchPlayers.map(id => {
+                const player = players.find(p => p.id === id)
+                const isSelected = selectedPlayer === id
+                const isSwapTarget = selectedPlayer && selIsStarter && selectedPlayer !== id
+                return (
+                  <div
+                    key={id}
+                    className={`pitch-player bench pos-${player?.position.toLowerCase()}${isSelected ? ' selected' : ''}${isSwapTarget ? ' swap-target' : ''}`}
+                    onClick={() => handlePitchClick(id)}
+                  >
+                    <div className="pitch-player-shirt" />
+                    <div className="pitch-player-name">{player?.name.split(' ').slice(-1)[0]}</div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+
+        {error && <div className="form-error save-error">{error}</div>}
+        <button
+          className={`save-btn${saved ? ' saved' : ''}`}
+          onClick={saveSelection}
+          disabled={saving}
+        >
+          {saving ? 'Saving...' : saved ? '✓ Saved!' : 'Save Team'}
+        </button>
+      </div>
+    )
+  }
+
+  // ── PICK VIEW ──────────────────────────────────────────────────────────
   return (
     <div className="page team-page">
       <div className="page-header">
@@ -129,21 +272,24 @@ export default function TeamSelection() {
           <h2 className="page-title">{gameweek?.label || 'No Active Gameweek'}</h2>
           <p className="page-sub">Pick your 8-man squad, choose 5 starters, and set your captain</p>
         </div>
-        {myScore !== null && (
-          <div className="score-badge">
-            <span className="score-num">{myScore}</span>
-            <span className="score-label">pts</span>
-          </div>
-        )}
+        <div className="header-right">
+          {myScore !== null && (
+            <div className="score-badge">
+              <span className="score-num">{myScore}</span>
+              <span className="score-label">pts</span>
+            </div>
+          )}
+          {squad.length === 8 && (
+            <button className="secondary-btn" onClick={() => setEditMode(false)}>
+              View Team
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="selection-status">
-        <div className={`status-pill ${squadCount === 8 ? 'done' : ''}`}>
-          Squad: {squadCount}/8
-        </div>
-        <div className={`status-pill ${startersCount === 5 ? 'done' : ''}`}>
-          Starters: {startersCount}/5
-        </div>
+        <div className={`status-pill ${squad.length === 8 ? 'done' : ''}`}>Squad: {squad.length}/8</div>
+        <div className={`status-pill ${starters.length === 5 ? 'done' : ''}`}>Starters: {starters.length}/5</div>
         <div className={`status-pill ${captain ? 'done' : ''}`}>
           Captain: {captain ? players.find(p => p.id === captain)?.name?.split(' ')[0] : 'None'}
         </div>
@@ -165,12 +311,12 @@ export default function TeamSelection() {
                 return (
                   <div
                     key={player.id}
-                    className={`player-card ${inSquad ? 'in-squad' : ''} ${isStarter ? 'is-starter' : ''} ${isCaptain ? 'is-captain' : ''}`}
+                    className={`player-card${inSquad ? ' in-squad' : ''}${isStarter ? ' is-starter' : ''}${isCaptain ? ' is-captain' : ''}`}
                   >
                     <div className="player-name">{player.name}</div>
                     <div className="player-actions">
                       <button
-                        className={`action-btn squad-btn ${inSquad ? 'active' : ''}`}
+                        className={`action-btn squad-btn${inSquad ? ' active' : ''}`}
                         onClick={() => toggleSquad(player.id)}
                         title={inSquad ? 'Remove from squad' : 'Add to squad'}
                       >
@@ -178,7 +324,7 @@ export default function TeamSelection() {
                       </button>
                       {inSquad && (
                         <button
-                          className={`action-btn starter-btn ${isStarter ? 'active' : ''}`}
+                          className={`action-btn starter-btn${isStarter ? ' active' : ''}`}
                           onClick={() => toggleStarter(player.id)}
                           title={isStarter ? 'Move to bench' : 'Set as starter'}
                         >
@@ -187,8 +333,8 @@ export default function TeamSelection() {
                       )}
                       {isStarter && (
                         <button
-                          className={`action-btn captain-btn ${isCaptain ? 'active' : ''}`}
-                          onClick={() => toggleCaptain(player.id)}
+                          className={`action-btn captain-btn${isCaptain ? ' active' : ''}`}
+                          onClick={() => setCaptain(captain === player.id ? null : player.id)}
                           title={isCaptain ? 'Remove captain' : 'Make captain'}
                         >
                           {isCaptain ? '© Captain' : 'C'}
@@ -204,9 +350,8 @@ export default function TeamSelection() {
       })}
 
       {error && <div className="form-error save-error">{error}</div>}
-
       <button
-        className={`save-btn ${saved ? 'saved' : ''}`}
+        className={`save-btn${saved ? ' saved' : ''}`}
         onClick={saveSelection}
         disabled={saving}
       >
