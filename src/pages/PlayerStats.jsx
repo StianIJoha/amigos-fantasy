@@ -58,12 +58,12 @@ export default function PlayerStats() {
   const byMinutes       = [...aggregated].filter(p => p.minutes > 0).sort((a, b) => b.minutes - a.minutes)
 
   const categories = [
-    { title: 'Flest poeng',        data: byPoints,       key: 'points',        unit: 'pt' },
-    { title: 'Toppscorere',       data: byGoals,        key: 'goals',         unit: 'mål' },
-    { title: 'Flest assists',     data: byAssists,      key: 'assists',       unit: 'assist' },
-    { title: 'Mål + assists',     data: byGoalsAssists, key: 'goals_assists', unit: 'G+A' },
-    { title: 'Nullkamper',        data: byCleanSheets,  key: 'clean_sheets',  unit: 'CS' },
-    { title: 'Minutter spilt',    data: byMinutes,      key: 'minutes',       unit: 'min' },
+    { title: 'Fantasy Poeng',  data: byPoints,       key: 'points',        unit: 'pt' },
+    { title: 'Toppscorer',    data: byGoals,        key: 'goals',         unit: 'mål' },
+    { title: 'Assist',        data: byAssists,      key: 'assists',       unit: 'assist' },
+    { title: 'Mål + Assist',  data: byGoalsAssists, key: 'goals_assists', unit: 'G+A' },
+    { title: 'Rene Bur',      data: byCleanSheets,  key: 'clean_sheets',  unit: 'CS' },
+    { title: 'Minutter Spilt',data: byMinutes,      key: 'minutes',       unit: 'min' },
   ]
 
   return (
