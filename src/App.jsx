@@ -4,6 +4,7 @@ import LoginPage from './pages/LoginPage'
 import TeamSelection from './pages/TeamSelection'
 import Leaderboard from './pages/Leaderboard'
 import AdminStats from './pages/AdminStats'
+import PlayerStats from './pages/PlayerStats'
 import Nav from './components/Nav'
 
 function AppInner() {
@@ -27,6 +28,7 @@ function AppInner() {
       <main className="main-content">
         {page === 'team' && <TeamSelection />}
         {page === 'leaderboard' && <Leaderboard />}
+        {page === 'stats' && <PlayerStats />}
         {page === 'admin' && profile?.is_admin && <AdminStats />}
       </main>
     </div>

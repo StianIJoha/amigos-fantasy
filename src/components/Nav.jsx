@@ -23,6 +23,12 @@ export default function Nav({ page, setPage, profile }) {
         >
           Leaderboard
         </button>
+        <button
+          className={`nav-btn ${page === 'stats' ? 'active' : ''}`}
+          onClick={() => setPage('stats')}
+        >
+          Statistics
+        </button>
         {profile?.is_admin && (
           <button
             className={`nav-btn admin-btn ${page === 'admin' ? 'active' : ''}`}

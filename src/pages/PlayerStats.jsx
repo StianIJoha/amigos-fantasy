@@ -1,0 +1,93 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+
+const POS_LABELS = { GK: 'KEE', DEF: 'FOR', MID: 'MID', FWD: 'ANG' }
+
+export default function PlayerStats() {
+  const [aggregated, setAggregated] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => { fetchStats() }, [])
+
+  async function fetchStats() {
+    const { data } = await supabase
+      .from('gameweek_stats')
+      .select('*, players(name, position)')
+
+    if (!data) { setLoading(false); return }
+
+    // Aggregate per player across all gameweeks
+    const map = {}
+    data.forEach(s => {
+      const p = s.players
+      if (!p) return
+      if (!map[s.player_id]) {
+        map[s.player_id] = {
+          id: s.player_id,
+          name: p.name,
+          position: p.position,
+          goals: 0, assists: 0, clean_sheets: 0,
+          minutes: 0, yellow_cards: 0, red_cards: 0,
+        }
+      }
+      map[s.player_id].goals        += s.goals || 0
+      map[s.player_id].assists      += s.assists || 0
+      map[s.player_id].clean_sheets += s.clean_sheet ? 1 : 0
+      map[s.player_id].minutes      += s.minutes_played || 0
+      map[s.player_id].yellow_cards += s.yellow_cards || 0
+      map[s.player_id].red_cards    += s.red_cards || 0
+    })
+
+    setAggregated(Object.values(map))
+    setLoading(false)
+  }
+
+  if (loading) return <div className="page"><p>Loading...</p></div>
+
+  const byGoals       = [...aggregated].filter(p => p.goals > 0).sort((a, b) => b.goals - a.goals)
+  const byAssists     = [...aggregated].filter(p => p.assists > 0).sort((a, b) => b.assists - a.assists)
+  const byCleanSheets = [...aggregated].filter(p => p.clean_sheets > 0 && ['GK','DEF'].includes(p.position)).sort((a, b) => b.clean_sheets - a.clean_sheets)
+  const byMinutes     = [...aggregated].filter(p => p.minutes > 0).sort((a, b) => b.minutes - a.minutes)
+
+  const categories = [
+    { title: 'Top Scorers',    data: byGoals,       key: 'goals',        unit: 'goal' },
+    { title: 'Top Assisters',  data: byAssists,     key: 'assists',      unit: 'assist' },
+    { title: 'Clean Sheets',   data: byCleanSheets, key: 'clean_sheets', unit: 'CS' },
+    { title: 'Minutes Played', data: byMinutes,     key: 'minutes',      unit: 'min' },
+  ]
+
+  return (
+    <div className="page stats-page">
+      <div className="page-header">
+        <div>
+          <h2 className="page-title">Statistics</h2>
+          <p className="page-sub">Season totals across all gameweeks</p>
+        </div>
+      </div>
+
+      <div className="stats-categories">
+        {categories.map(cat => (
+          <div key={cat.title} className="section">
+            <h3 className="section-title">{cat.title}</h3>
+            {cat.data.length === 0 ? (
+              <div className="empty-state">No data yet</div>
+            ) : (
+              <div className="board">
+                {cat.data.map((player, i) => (
+                  <div key={player.id} className="board-row">
+                    <span className="rank">#{i + 1}</span>
+                    <span className={`pos-badge ${player.position.toLowerCase()}`}>
+                      {POS_LABELS[player.position]}
+                    </span>
+                    <span className="board-name">{player.name}</span>
+                    <span className="board-pts">{player[cat.key]} {player[cat.key] === 1 ? cat.unit : cat.unit + 's'}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
