@@ -2,6 +2,52 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../components/AuthContext'
 
+const POS_NOR = { GK: 'KEE', DEF: 'FOR', MID: 'MID', FWD: 'ANG' }
+const POSITIONS = ['GK', 'DEF', 'MID', 'FWD']
+
+function shortName(name) {
+  if (!name) return ''
+  const parts = name.split(' ')
+  if (parts.length === 1) return name
+  return `${parts[0][0]}. ${parts[parts.length - 1]}`
+}
+
+function buildBestTeam(stats) {
+  // stats: array of { player_id, name, position, points }
+  const sorted = [...stats].sort((a, b) => b.points - a.points)
+
+  const starters = []
+  const used = new Set()
+
+  // Fill one mandatory slot per position with the best available
+  for (const pos of POSITIONS) {
+    const best = sorted.find(p => p.position === pos && !used.has(p.player_id))
+    if (best) { starters.push(best); used.add(best.player_id) }
+  }
+
+  // Fill remaining starter slots (up to 5) with best remaining
+  for (const p of sorted) {
+    if (starters.length >= 5) break
+    if (!used.has(p.player_id)) { starters.push(p); used.add(p.player_id) }
+  }
+
+  // Bench: next 3 best
+  const bench = []
+  for (const p of sorted) {
+    if (bench.length >= 3) break
+    if (!used.has(p.player_id)) { bench.push(p); used.add(p.player_id) }
+  }
+
+  // Captain = highest scoring starter
+  const captain = starters.reduce((best, p) => p.points > best.points ? p : best, starters[0])
+
+  const totalPoints = starters.reduce((sum, p) => {
+    return sum + (p.player_id === captain?.player_id ? p.points * 2 : p.points)
+  }, 0)
+
+  return { starters, bench, captain, totalPoints }
+}
+
 export default function Leaderboard({ onViewTeam }) {
   const { user } = useAuth()
   const [standings, setStandings] = useState([])
@@ -9,6 +55,12 @@ export default function Leaderboard({ onViewTeam }) {
   const [activeGw, setActiveGw] = useState(null)
   const [gwScores, setGwScores] = useState([])
   const [loading, setLoading] = useState(true)
+
+  // Team of the gameweek state
+  const [totwOpen, setTotwOpen] = useState(false)
+  const [totwGw, setTotwGw] = useState(null)
+  const [totwTeam, setTotwTeam] = useState(null)
+  const [totwLoading, setTotwLoading] = useState(false)
 
   useEffect(() => {
     fetchData()
@@ -23,7 +75,7 @@ export default function Leaderboard({ onViewTeam }) {
 
     setGameweeks(gws || [])
     const active = gws?.find(g => g.is_active)
-    setActiveGw(active?.id || null)
+    setActiveGw(active || null)
 
     // Build total standings
     const totals = (profiles || []).map(p => {
@@ -43,14 +95,57 @@ export default function Leaderboard({ onViewTeam }) {
           return { ...s, display_name: profile?.display_name || 'Unknown' }
         })
       setGwScores(gw)
+      setTotwGw(active)
+    } else if (gws?.length) {
+      setTotwGw(gws[gws.length - 1])
     }
 
     setLoading(false)
   }
 
+  async function loadTotwForGw(gw) {
+    setTotwLoading(true)
+    setTotwTeam(null)
+    const { data } = await supabase
+      .from('gameweek_stats')
+      .select('*, players(name, position)')
+      .eq('gameweek_id', gw.id)
+
+    if (!data?.length) {
+      setTotwTeam(null)
+      setTotwLoading(false)
+      return
+    }
+
+    const stats = data.map(s => ({
+      player_id: s.player_id,
+      name: s.players.name,
+      position: s.players.position,
+      points: s.points_calculated || 0,
+    }))
+
+    setTotwTeam(buildBestTeam(stats))
+    setTotwLoading(false)
+  }
+
+  function handleTotwToggle() {
+    const next = !totwOpen
+    setTotwOpen(next)
+    if (next && totwGw && !totwTeam) loadTotwForGw(totwGw)
+  }
+
+  async function handleTotwNav(direction) {
+    const idx = gameweeks.findIndex(g => g.id === totwGw.id)
+    const next = gameweeks[idx + direction]
+    if (!next) return
+    setTotwGw(next)
+    await loadTotwForGw(next)
+  }
+
   if (loading) return <div className="page"><p>Loading...</p></div>
 
   const medals = ['🥇', '🥈', '🥉']
+  const totwIdx = gameweeks.findIndex(g => g.id === totwGw?.id)
 
   return (
     <div className="page leaderboard-page">
@@ -99,6 +194,83 @@ export default function Leaderboard({ onViewTeam }) {
           )}
         </div>
       </div>
+
+      {gameweeks.length > 0 && (
+        <div className="section" style={{ marginBottom: totwOpen ? '1.5rem' : '0.5rem' }}>
+          <button
+            className={`section-title collapsible${totwOpen ? ' is-open' : ''}`}
+            onClick={handleTotwToggle}
+          >
+            Team of the Gameweek
+            <span className="collapse-arrow">{totwOpen ? '▲' : '▼'}</span>
+          </button>
+
+          {totwOpen && (
+            <div className={`totw-body${totwOpen ? ' open' : ''}`}>
+              <div className="gw-navigator" style={{ margin: '0.75rem 0 0.5rem' }}>
+                <button
+                  className="gw-nav-btn"
+                  onClick={() => handleTotwNav(-1)}
+                  disabled={totwIdx <= 0}
+                >‹</button>
+                <span className="gw-nav-label">{totwGw?.label || '—'}</span>
+                <button
+                  className="gw-nav-btn"
+                  onClick={() => handleTotwNav(1)}
+                  disabled={totwIdx >= gameweeks.length - 1}
+                >›</button>
+              </div>
+
+              {totwLoading && <p style={{ textAlign: 'center', padding: '1rem', color: 'var(--text-dim)' }}>Loading...</p>}
+
+              {!totwLoading && !totwTeam && (
+                <div className="empty-state" style={{ padding: '1rem 0' }}>No stats scored for this gameweek yet</div>
+              )}
+
+              {!totwLoading && totwTeam && (
+                <>
+                  <p className="totw-points">Best possible: {totwTeam.totalPoints} pts</p>
+                  <div className="pitch-container" style={{ marginBottom: '0.5rem' }}>
+                    <div className="pitch">
+                      {['FWD', 'MID', 'DEF', 'GK'].map(pos => {
+                        const row = totwTeam.starters.filter(p => p.position === pos)
+                        if (!row.length) return null
+                        return (
+                          <div key={pos} className="pitch-row">
+                            {row.map(player => (
+                              <div
+                                key={player.player_id}
+                                className={`pitch-player pos-${pos.toLowerCase()}${totwTeam.captain?.player_id === player.player_id ? ' is-captain' : ''}`}
+                              >
+                                {totwTeam.captain?.player_id === player.player_id && <span className="captain-badge">C</span>}
+                                <div className="pitch-player-shirt">{POS_NOR[player.position]}</div>
+                                <div className="pitch-player-name">{shortName(player.name)}</div>
+                                <div className="pitch-player-pts">{player.points} pts</div>
+                              </div>
+                            ))}
+                          </div>
+                        )
+                      })}
+                    </div>
+                    <div className="bench-strip">
+                      <div className="bench-label">Bench</div>
+                      <div className="bench-row">
+                        {totwTeam.bench.map(player => (
+                          <div key={player.player_id} className={`pitch-player bench pos-${player.position.toLowerCase()}`}>
+                            <div className="pitch-player-shirt">{POS_NOR[player.position]}</div>
+                            <div className="pitch-player-name">{shortName(player.name)}</div>
+                            <div className="pitch-player-pts">{player.points} pts</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
