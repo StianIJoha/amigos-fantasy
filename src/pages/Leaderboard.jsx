@@ -56,6 +56,10 @@ export default function Leaderboard({ onViewTeam }) {
   const [gwScores, setGwScores] = useState([])
   const [loading, setLoading] = useState(true)
 
+  // Collapsible sections
+  const [standingsOpen, setStandingsOpen] = useState(false)
+  const [gwOpen, setGwOpen] = useState(false)
+
   // Team of the gameweek state
   const [totwOpen, setTotwOpen] = useState(false)
   const [totwGw, setTotwGw] = useState(null)
@@ -144,7 +148,12 @@ export default function Leaderboard({ onViewTeam }) {
 
   if (loading) return <div className="page"><p>Loading...</p></div>
 
-  const medals = ['🥇', '🥈', '🥉']
+  function ordinal(n) {
+    const s = ['th', 'st', 'nd', 'rd']
+    const v = n % 100
+    return n + (s[(v - 20) % 10] || s[v] || s[0])
+  }
+
   const totwIdx = gameweeks.findIndex(g => g.id === totwGw?.id)
 
   return (
@@ -156,44 +165,59 @@ export default function Leaderboard({ onViewTeam }) {
         </div>
       </div>
 
-      {gwScores.length > 0 && (
-        <div className="section">
-          <h3 className="section-title">This Gameweek</h3>
-          <div className="board">
-            {gwScores.map((entry, i) => (
+      <div className="section" style={{ marginBottom: standingsOpen ? '1.5rem' : '0.5rem' }}>
+        <button
+          className={`section-title collapsible${standingsOpen ? ' is-open' : ''}`}
+          onClick={() => setStandingsOpen(o => !o)}
+        >
+          Overall Standings
+          <span className="collapse-arrow">{standingsOpen ? '▲' : '▼'}</span>
+        </button>
+        {standingsOpen && (
+          <div className="board collapsible-board">
+            {standings.length === 0 ? (
+              <div className="empty-state">No scores yet — gameweek hasn't been scored</div>
+            ) : standings.map((entry, i) => (
               <div
                 key={entry.id}
-                className={`board-row clickable ${entry.user_id === user?.id ? 'my-row' : ''}`}
-                onClick={() => onViewTeam(entry.user_id, entry.display_name)}
+                className={`board-row clickable ${entry.id === user?.id ? 'my-row' : ''}`}
+                onClick={() => onViewTeam(entry.id, entry.display_name)}
               >
-                <span className="rank">{i < 3 ? medals[i] : `#${i + 1}`}</span>
+                <span className="rank">{ordinal(i + 1)}</span>
                 <span className="board-name">{entry.display_name}</span>
-                <span className="board-pts">{entry.points} pts</span>
+                <span className="board-pts">{entry.total_points} pts</span>
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      <div className="section">
-        <h3 className="section-title">Overall Standings</h3>
-        <div className="board">
-          {standings.map((entry, i) => (
-            <div
-              key={entry.id}
-              className={`board-row clickable ${entry.id === user?.id ? 'my-row' : ''}`}
-              onClick={() => onViewTeam(entry.id, entry.display_name)}
-            >
-              <span className="rank">{i < 3 ? medals[i] : `#${i + 1}`}</span>
-              <span className="board-name">{entry.display_name}</span>
-              <span className="board-pts">{entry.total_points} pts</span>
+      {gwScores.length > 0 && (
+        <div className="section" style={{ marginBottom: gwOpen ? '1.5rem' : '0.5rem' }}>
+          <button
+            className={`section-title collapsible${gwOpen ? ' is-open' : ''}`}
+            onClick={() => setGwOpen(o => !o)}
+          >
+            This Gameweek
+            <span className="collapse-arrow">{gwOpen ? '▲' : '▼'}</span>
+          </button>
+          {gwOpen && (
+            <div className="board collapsible-board">
+              {gwScores.map((entry, i) => (
+                <div
+                  key={entry.id}
+                  className={`board-row clickable ${entry.user_id === user?.id ? 'my-row' : ''}`}
+                  onClick={() => onViewTeam(entry.user_id, entry.display_name)}
+                >
+                  <span className="rank">{ordinal(i + 1)}</span>
+                  <span className="board-name">{entry.display_name}</span>
+                  <span className="board-pts">{entry.points} pts</span>
+                </div>
+              ))}
             </div>
-          ))}
-          {standings.length === 0 && (
-            <div className="empty-state">No scores yet — gameweek hasn't been scored</div>
           )}
         </div>
-      </div>
+      )}
 
       {gameweeks.length > 0 && (
         <div className="section" style={{ marginBottom: totwOpen ? '1.5rem' : '0.5rem' }}>

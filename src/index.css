@@ -481,6 +481,10 @@ body {
   border: 1px solid var(--green); border-top: none;
   border-radius: 0 0 8px 8px; padding: 0.5rem;
 }
+.board.collapsible-board {
+  border: 1px solid var(--green); border-top: none;
+  border-radius: 0 0 8px 8px; padding: 0.5rem;
+}
 .collapse-arrow { font-size: 0.75rem; opacity: 0.6; }
 .board { display: flex; flex-direction: column; gap: 0.4rem; }
 .board-row {
