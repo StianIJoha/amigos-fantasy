@@ -31,6 +31,7 @@ export default function TeamSelection() {
   const [carriedOver, setCarriedOver] = useState(null)
   const [noTeam, setNoTeam] = useState(false)
   const [playerPoints, setPlayerPoints] = useState({})
+  const [benchOrder, setBenchOrder] = useState([]) // ordered array of bench player IDs
 
   const isHistorical = selectedGw && activeGw && selectedGw.id !== activeGw.id
   const isLocked = !isHistorical && activeGw?.deadline && new Date() >= new Date(activeGw.deadline)
@@ -96,6 +97,7 @@ export default function TeamSelection() {
     setCaptain(null)
     setMyScore(null)
     setPlayerPoints({})
+    setBenchOrder([])
 
     const [{ data: selData }, { data: statsData }] = await Promise.all([
       supabase.from('selections').select('*').eq('user_id', uid).eq('gameweek_id', gw.id),
@@ -114,6 +116,8 @@ export default function TeamSelection() {
       setSquad(selData.map(s => s.player_id))
       setStarters(selData.filter(s => s.is_starter).map(s => s.player_id))
       setCaptain(selData.find(s => s.is_captain)?.player_id || null)
+      const benchSels = selData.filter(s => !s.is_starter).sort((a, b) => (a.bench_order || 99) - (b.bench_order || 99))
+      setBenchOrder(benchSels.map(s => s.player_id))
     } else if (isActive) {
       // Active GW with no selections — carry over from previous
       const prevGw = (gws || allGameweeks).find(g => g.id !== gw.id)
@@ -128,6 +132,8 @@ export default function TeamSelection() {
           setSquad(prevSels.map(s => s.player_id))
           setStarters(prevSels.filter(s => s.is_starter).map(s => s.player_id))
           setCaptain(prevSels.find(s => s.is_captain)?.player_id || null)
+          const benchSels = prevSels.filter(s => !s.is_starter).sort((a, b) => (a.bench_order || 99) - (b.bench_order || 99))
+          setBenchOrder(benchSels.map(s => s.player_id))
           setCarriedOver(prevGw.label)
         }
       }
@@ -160,10 +166,12 @@ export default function TeamSelection() {
     if (squad.includes(playerId)) {
       setSquad(squad.filter(id => id !== playerId))
       setStarters(starters.filter(id => id !== playerId))
+      setBenchOrder(prev => prev.filter(id => id !== playerId))
       if (captain === playerId) setCaptain(null)
     } else {
       if (squad.length >= 8) return
       setSquad([...squad, playerId])
+      setBenchOrder(prev => [...prev, playerId])
     }
   }
 
@@ -171,11 +179,21 @@ export default function TeamSelection() {
     if (!squad.includes(playerId)) return
     if (starters.includes(playerId)) {
       setStarters(starters.filter(id => id !== playerId))
+      setBenchOrder(prev => [...prev, playerId])
       if (captain === playerId) setCaptain(null)
     } else {
       if (starters.length >= 5) return
       setStarters([...starters, playerId])
+      setBenchOrder(prev => prev.filter(id => id !== playerId))
     }
+  }
+
+  function moveBenchPlayer(idx, direction) {
+    const swapIdx = idx + direction
+    if (swapIdx < 0 || swapIdx >= benchOrder.length) return
+    const newOrder = [...benchOrder]
+    ;[newOrder[idx], newOrder[swapIdx]] = [newOrder[swapIdx], newOrder[idx]]
+    setBenchOrder(newOrder)
   }
 
   // ── Pitch view ─────────────────────────────────────────────────────────
@@ -187,6 +205,7 @@ export default function TeamSelection() {
     if (!selectedPlayer) {
       if (!isStarter && starters.length < 5) {
         setStarters(prev => [...prev, playerId])
+        setBenchOrder(prev => prev.filter(id => id !== playerId))
         return
       }
       setSelectedPlayer(playerId)
@@ -216,6 +235,7 @@ export default function TeamSelection() {
 
       setError('')
       setStarters(newStarters)
+      setBenchOrder(prev => [...prev.filter(id => id !== movingToStarters), movingToBench])
       if (captain === movingToBench) setCaptain(null)
       setSelectedPlayer(null)
       return
@@ -261,6 +281,7 @@ export default function TeamSelection() {
       player_id: playerId,
       is_starter: starters.includes(playerId),
       is_captain: captain === playerId,
+      bench_order: starters.includes(playerId) ? null : benchOrder.indexOf(playerId) + 1,
     }))
 
     const { error: insertError } = await supabase.from('selections').insert(rows)
@@ -270,6 +291,7 @@ export default function TeamSelection() {
   }
 
   const benchPlayers = squad.filter(id => !starters.includes(id))
+  const displayBench = benchOrder.length > 0 ? benchOrder : benchPlayers
 
   // ── Gameweek navigator ─────────────────────────────────────────────────
   const gwIndex = allGameweeks.findIndex(g => g.id === selectedGw?.id)
@@ -388,20 +410,29 @@ export default function TeamSelection() {
           <div className="bench-strip">
             <div className="bench-label">Bench</div>
             <div className="bench-row">
-              {benchPlayers.map(id => {
+              {displayBench.map((id, idx) => {
                 const player = players.find(p => p.id === id)
                 const isSelected = selectedPlayer === id
                 const isSwapTarget = !isHistorical && selectedPlayer && selIsStarter && selectedPlayer !== id
+                const canReorder = !isHistorical && !isLocked
                 return (
-                  <div
-                    key={id}
-                    className={`pitch-player bench pos-${player?.position.toLowerCase()}${isSelected ? ' selected' : ''}${isSwapTarget ? ' swap-target' : ''}`}
-                    onClick={() => handlePitchClick(id)}
-                  >
-                    <div className="pitch-player-shirt">{POS_NOR[player?.position]}</div>
-                    <div className="pitch-player-name">{shortName(player?.name)}</div>
-                    {isHistorical && playerPoints[id] !== undefined && (
-                      <div className="pitch-player-pts">{playerPoints[id]} pts</div>
+                  <div key={id} className="bench-player-wrap">
+                    <div
+                      className={`pitch-player bench pos-${player?.position.toLowerCase()}${isSelected ? ' selected' : ''}${isSwapTarget ? ' swap-target' : ''}`}
+                      onClick={() => handlePitchClick(id)}
+                    >
+                      <span className="bench-priority">{idx + 1}</span>
+                      <div className="pitch-player-shirt">{POS_NOR[player?.position]}</div>
+                      <div className="pitch-player-name">{shortName(player?.name)}</div>
+                      {isHistorical && playerPoints[id] !== undefined && (
+                        <div className="pitch-player-pts">{playerPoints[id]} pts</div>
+                      )}
+                    </div>
+                    {canReorder && (
+                      <div className="bench-reorder">
+                        <button className="bench-arrow" onClick={e => { e.stopPropagation(); moveBenchPlayer(idx, -1) }} disabled={idx === 0}>‹</button>
+                        <button className="bench-arrow" onClick={e => { e.stopPropagation(); moveBenchPlayer(idx, 1) }} disabled={idx === displayBench.length - 1}>›</button>
+                      </div>
                     )}
                   </div>
                 )
@@ -514,7 +545,7 @@ export default function TeamSelection() {
                           onClick={() => toggleStarter(player.id)}
                           title={isStarter ? 'Move to bench' : 'Set as starter'}
                         >
-                          {isStarter ? '▶ Starting' : '▷ Bench'}
+                          {isStarter ? '▶ Starting' : `▷ Bench ${benchOrder.indexOf(player.id) + 1}`}
                         </button>
                       )}
                       {isStarter && (

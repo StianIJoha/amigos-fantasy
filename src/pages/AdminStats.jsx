@@ -107,14 +107,45 @@ export default function AdminStats() {
     const scoreRows = []
     for (const [userId, userSels] of Object.entries(userMap)) {
       let total = 0
-      userSels.filter(s => s.is_starter).forEach(sel => {
+
+      const starterSels = userSels.filter(s => s.is_starter)
+      const benchSels = userSels
+        .filter(s => !s.is_starter)
+        .sort((a, b) => (a.bench_order || 99) - (b.bench_order || 99))
+
+      // Track which bench players have already subbed in
+      const subbedIn = new Set()
+
+      for (const sel of starterSels) {
         const playerStats = statsData?.find(s => s.player_id === sel.player_id)
-        if (playerStats) {
+        const minutesPlayed = playerStats?.minutes_played ?? null
+
+        if (minutesPlayed === 0) {
+          // Player didn't play — find first eligible bench player
+          let subbed = false
+          for (const benchSel of benchSels) {
+            if (subbedIn.has(benchSel.player_id)) continue
+            const benchStats = statsData?.find(s => s.player_id === benchSel.player_id)
+            if (!benchStats || benchStats.minutes_played === 0) continue
+
+            // Validate that subbing in won't break position rules (must keep 1 GK in starters)
+            if (sel.players.position === 'GK' && benchSel.players.position !== 'GK') continue
+            if (sel.players.position !== 'GK' && benchSel.players.position === 'GK') continue
+
+            const pts = calculatePlayerPoints(benchStats, benchSel.players.position)
+            total += pts
+            subbedIn.add(benchSel.player_id)
+            subbed = true
+            break
+          }
+          // If no valid sub found, player scores 0 (no addition needed)
+        } else if (playerStats) {
           let pts = calculatePlayerPoints(playerStats, sel.players.position)
           if (sel.is_captain) pts *= 2
           total += pts
         }
-      })
+      }
+
       scoreRows.push({ user_id: userId, gameweek_id: selectedGw, points: total })
     }
 

@@ -89,7 +89,8 @@ export default function ViewTeam({ userId, displayName, onBack }) {
     }
 
     setStarters(selData.filter(s => s.is_starter).map(s => s.player_id))
-    setBench(selData.filter(s => !s.is_starter).map(s => s.player_id))
+    const benchSorted = selData.filter(s => !s.is_starter).sort((a, b) => (a.bench_order || 99) - (b.bench_order || 99))
+    setBench(benchSorted.map(s => s.player_id))
     setCaptain(selData.find(s => s.is_captain)?.player_id || null)
 
     if (statsData?.length) {
@@ -190,13 +191,14 @@ export default function ViewTeam({ userId, displayName, onBack }) {
           <div className="bench-strip">
             <div className="bench-label">Bench</div>
             <div className="bench-row">
-              {bench.map(id => {
+              {bench.map((id, idx) => {
                 const player = players.find(p => p.id === id)
                 return (
                   <div
                     key={id}
                     className={`pitch-player bench pos-${player?.position.toLowerCase()}`}
                   >
+                    <span className="bench-priority">{idx + 1}</span>
                     <div className="pitch-player-shirt">{POS_NOR[player?.position]}</div>
                     <div className="pitch-player-name">{shortName(player?.name)}</div>
                     {playerPoints[id] !== undefined && (
