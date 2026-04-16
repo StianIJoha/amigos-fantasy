@@ -56,6 +56,8 @@ export default function PlayerStats() {
     .sort((a, b) => b.goals_assists - a.goals_assists)
   const byCleanSheets   = [...aggregated].filter(p => p.clean_sheets > 0 && p.position === 'GK').sort((a, b) => b.clean_sheets - a.clean_sheets)
   const byMinutes       = [...aggregated].filter(p => p.minutes > 0).sort((a, b) => b.minutes - a.minutes)
+  const byYellowCards   = [...aggregated].filter(p => p.yellow_cards > 0).sort((a, b) => b.yellow_cards - a.yellow_cards)
+  const byRedCards      = [...aggregated].filter(p => p.red_cards > 0).sort((a, b) => b.red_cards - a.red_cards)
 
   const categories = [
     { title: 'Fantasy Poeng',  data: byPoints,       key: 'points',        unit: 'pt' },
@@ -63,7 +65,9 @@ export default function PlayerStats() {
     { title: 'Assist',        data: byAssists,      key: 'assists',       unit: 'assist' },
     { title: 'Mål + Assist',  data: byGoalsAssists, key: 'goals_assists', unit: 'G+A' },
     { title: 'Rene Bur',      data: byCleanSheets,  key: 'clean_sheets',  unit: 'CS' },
-    { title: 'Minutter Spilt',data: byMinutes,      key: 'minutes',       unit: 'min' },
+    { title: 'Minutter Spilt', data: byMinutes,      key: 'minutes',      unit: 'min' },
+    { title: 'Gule Kort',      data: byYellowCards,  key: 'yellow_cards', unit: 'kort' },
+    { title: 'Røde Kort',      data: byRedCards,     key: 'red_cards',    unit: 'kort' },
   ]
 
   return (
