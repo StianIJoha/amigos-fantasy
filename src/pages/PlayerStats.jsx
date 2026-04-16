@@ -94,10 +94,10 @@ export default function PlayerStats() {
                       <span className="board-name">
                         {player.name}
                         {cat.key === 'goals' && player.penalties > 0 && (
-                          <span className="board-sub">{player.penalties} pen{player.penalties !== 1 ? 's' : ''}</span>
+                          <span className="board-sub">Straffemål: {player.penalties}</span>
                         )}
                       </span>
-                      <span className="board-pts">{player[cat.key]} {player[cat.key] === 1 ? cat.unit : cat.unit + 's'}</span>
+                      <span className="board-pts">{player[cat.key]}</span>
                     </div>
                   ))}
                 </div>

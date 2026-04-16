@@ -501,11 +501,12 @@ body {
   font-size: 1.1rem; font-weight: 800; min-width: 2.5rem;
   color: var(--text-dim);
 }
-.board-name { flex: 1; font-weight: 600; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+.board-name { flex: 1; font-weight: 600; font-size: 1rem; display: flex; flex-direction: column; gap: 0.15rem; }
 .board-sub { font-size: 0.75rem; font-weight: 500; color: var(--text-dim); }
 .board-pts {
   font-family: 'Barlow Condensed', sans-serif;
-  font-size: 1.1rem; font-weight: 800; color: var(--green);
+  font-size: 1.6rem; font-weight: 900; color: var(--green);
+  min-width: 2rem; text-align: right;
 }
 .empty-state { color: var(--text-dim); font-size: 0.9rem; padding: 1rem 0; text-align: center; }
 
