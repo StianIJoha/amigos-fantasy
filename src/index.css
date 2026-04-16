@@ -247,6 +247,24 @@ body {
 .captain-btn { border-color: var(--gold); }
 .captain-btn.active { background: rgba(255,214,0,0.15); color: var(--gold); }
 .save-error { margin-bottom: 1rem; }
+.gw-navigator {
+  display: flex; align-items: center; justify-content: center; gap: 1rem;
+  margin-bottom: 1rem;
+}
+.gw-nav-btn {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 0.3rem 0.75rem;
+  font-size: 1.2rem; font-weight: 700; color: var(--text);
+  cursor: pointer; transition: all 0.15s; line-height: 1;
+}
+.gw-nav-btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+.gw-nav-btn:disabled { opacity: 0.35; cursor: default; }
+.gw-nav-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1rem; font-weight: 700; letter-spacing: 0.05em;
+  color: var(--text); min-width: 7rem; text-align: center;
+}
+
 .carryover-banner {
   background: var(--green-glow); border: 1px solid var(--green);
   border-radius: 6px; padding: 0.6rem 0.9rem; margin-bottom: 1rem;

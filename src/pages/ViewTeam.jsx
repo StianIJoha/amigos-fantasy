@@ -12,28 +12,33 @@ function shortName(name) {
 
 export default function ViewTeam({ userId, displayName, onBack }) {
   const [players, setPlayers] = useState([])
+  const [activeGw, setActiveGw] = useState(null)
+  const [allGameweeks, setAllGameweeks] = useState([])
+  const [selectedGw, setSelectedGw] = useState(null)
   const [starters, setStarters] = useState([])
   const [bench, setBench] = useState([])
   const [captain, setCaptain] = useState(null)
-  const [gameweekLabel, setGameweekLabel] = useState('')
   const [notice, setNotice] = useState('')
+  const [score, setScore] = useState(null)
   const [loading, setLoading] = useState(true)
   const [noTeam, setNoTeam] = useState(false)
 
   useEffect(() => {
-    fetchTeam()
+    fetchInitial()
   }, [userId])
 
-  async function fetchTeam() {
+  async function fetchInitial() {
     setLoading(true)
-    setNoTeam(false)
 
-    const [{ data: playerData }, { data: gwData }] = await Promise.all([
+    const [{ data: playerData }, { data: gwData }, { data: gwsData }] = await Promise.all([
       supabase.from('players').select('*'),
       supabase.from('gameweeks').select('*').eq('is_active', true).single(),
+      supabase.from('gameweeks').select('*').order('number', { ascending: false }),
     ])
 
     setPlayers(playerData || [])
+    setActiveGw(gwData)
+    setAllGameweeks(gwsData || [])
 
     if (!gwData) {
       setNoTeam(true)
@@ -41,71 +46,114 @@ export default function ViewTeam({ userId, displayName, onBack }) {
       return
     }
 
-    // Determine which gameweek to show based on deadline
+    // For the initial load: apply deadline logic on the active GW
     const deadlinePassed = !gwData.deadline || new Date() >= new Date(gwData.deadline)
 
-    let targetGwId = gwData.id
-    let label = gwData.label
-
     if (!deadlinePassed) {
-      // Deadline hasn't passed — show previous gameweek team
-      const { data: allGws } = await supabase
-        .from('gameweeks')
-        .select('id, number, label')
-        .order('number', { ascending: false })
-
-      const prevGw = allGws?.find(g => g.id !== gwData.id)
+      // Show previous gameweek — deadline hasn't passed
+      const prevGw = (gwsData || []).find(g => g.id !== gwData.id)
       if (prevGw) {
-        targetGwId = prevGw.id
-        label = prevGw.label
-        setNotice(`Showing ${prevGw.label} team — current team hidden until deadline passes`)
+        setSelectedGw(prevGw)
+        await loadSelectionsForGw(prevGw, `Showing ${prevGw.label} team — current team hidden until deadline passes`)
       } else {
-        // No previous gameweek exists
+        setSelectedGw(gwData)
         setNoTeam(true)
-        setLoading(false)
-        return
       }
+    } else {
+      setSelectedGw(gwData)
+      await loadSelectionsForGw(gwData, '')
     }
 
-    setGameweekLabel(label)
+    setLoading(false)
+  }
+
+  async function loadSelectionsForGw(gw, noticeText = '') {
+    setNoTeam(false)
+    setNotice(noticeText)
+    setStarters([])
+    setBench([])
+    setCaptain(null)
+    setScore(null)
 
     const { data: selData } = await supabase
       .from('selections')
-      .select('*, players(*)')
+      .select('*')
       .eq('user_id', userId)
-      .eq('gameweek_id', targetGwId)
+      .eq('gameweek_id', gw.id)
 
     if (!selData?.length) {
       setNoTeam(true)
-      setLoading(false)
       return
     }
 
     setStarters(selData.filter(s => s.is_starter).map(s => s.player_id))
     setBench(selData.filter(s => !s.is_starter).map(s => s.player_id))
     setCaptain(selData.find(s => s.is_captain)?.player_id || null)
-    setLoading(false)
+
+    const { data: scoreData } = await supabase
+      .from('gameweek_scores')
+      .select('points')
+      .eq('user_id', userId)
+      .eq('gameweek_id', gw.id)
+      .single()
+    if (scoreData) setScore(scoreData.points)
+  }
+
+  async function handleGwNav(direction) {
+    const idx = allGameweeks.findIndex(g => g.id === selectedGw.id)
+    const next = allGameweeks[idx + direction]
+    if (!next) return
+
+    // Deadline check only applies when navigating to the active GW
+    const isActive = activeGw && next.id === activeGw.id
+    const deadlinePassed = !activeGw?.deadline || new Date() >= new Date(activeGw.deadline)
+
+    if (isActive && !deadlinePassed) {
+      // Can't navigate to active GW before deadline — skip to the one before it
+      return
+    }
+
+    setSelectedGw(next)
+    await loadSelectionsForGw(next, '')
   }
 
   if (loading) return <div className="page"><p>Loading...</p></div>
+
+  const gwIndex = allGameweeks.findIndex(g => g.id === selectedGw?.id)
+  // Can't go newer if the next newer GW is the active GW and deadline hasn't passed
+  const deadlinePassed = !activeGw?.deadline || new Date() >= new Date(activeGw.deadline)
+  const canGoNewer = gwIndex > 0 && (deadlinePassed || allGameweeks[gwIndex - 1]?.id !== activeGw?.id)
+  const canGoOlder = gwIndex < allGameweeks.length - 1
 
   return (
     <div className="page team-page">
       <div className="page-header">
         <div>
           <h2 className="page-title">{displayName}</h2>
-          <p className="page-sub">{gameweekLabel || 'No Active Gameweek'}</p>
+          <p className="page-sub">{selectedGw?.label || 'No Active Gameweek'}</p>
         </div>
         <div className="header-right">
+          {score !== null && (
+            <div className="score-badge">
+              <span className="score-num">{score}</span>
+              <span className="score-label">pts</span>
+            </div>
+          )}
           <button className="secondary-btn" onClick={onBack}>Back</button>
         </div>
+      </div>
+
+      <div className="gw-navigator">
+        <button className="gw-nav-btn" onClick={() => handleGwNav(1)} disabled={!canGoOlder}>‹</button>
+        <span className="gw-nav-label">{selectedGw?.label || '—'}</span>
+        <button className="gw-nav-btn" onClick={() => handleGwNav(-1)} disabled={!canGoNewer}>›</button>
       </div>
 
       {notice && <div className="carryover-banner">{notice}</div>}
 
       {noTeam ? (
         <div className="empty-state" style={{ marginTop: '2rem' }}>
-          {displayName} hasn't picked a team yet
+          {displayName} hasn't picked a team for this gameweek
         </div>
       ) : (
         <div className="pitch-container">

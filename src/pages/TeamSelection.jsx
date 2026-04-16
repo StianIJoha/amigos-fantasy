@@ -16,7 +16,9 @@ function shortName(name) {
 export default function TeamSelection() {
   const { user } = useAuth()
   const [players, setPlayers] = useState([])
-  const [gameweek, setGameweek] = useState(null)
+  const [activeGw, setActiveGw] = useState(null)
+  const [allGameweeks, setAllGameweeks] = useState([])
+  const [selectedGw, setSelectedGw] = useState(null)
   const [squad, setSquad] = useState([])
   const [starters, setStarters] = useState([])
   const [captain, setCaptain] = useState(null)
@@ -26,63 +28,90 @@ export default function TeamSelection() {
   const [myScore, setMyScore] = useState(null)
   const [editMode, setEditMode] = useState(false)
   const [selectedPlayer, setSelectedPlayer] = useState(null)
-  const [carriedOver, setCarriedOver] = useState(null) // previous gw label if carried over
+  const [carriedOver, setCarriedOver] = useState(null)
+  const [noTeam, setNoTeam] = useState(false)
 
+  const isHistorical = selectedGw && activeGw && selectedGw.id !== activeGw.id
   const showTeamView = squad.length === 8 && !editMode
 
   useEffect(() => { fetchData() }, [user])
 
   async function fetchData() {
-    const [{ data: playerData }, { data: gwData }] = await Promise.all([
+    const [{ data: playerData }, { data: gwData }, { data: gwsData }] = await Promise.all([
       supabase.from('players').select('*').order('position').order('name'),
-      supabase.from('gameweeks').select('*').eq('is_active', true).single()
+      supabase.from('gameweeks').select('*').eq('is_active', true).single(),
+      supabase.from('gameweeks').select('*').order('number', { ascending: false }),
     ])
+
     setPlayers(playerData || [])
-    setGameweek(gwData)
+    setActiveGw(gwData)
+    setAllGameweeks(gwsData || [])
+    setSelectedGw(gwData)
 
     if (gwData) {
-      const { data: selData } = await supabase
-        .from('selections')
-        .select('*, players(*)')
-        .eq('user_id', user.id)
-        .eq('gameweek_id', gwData.id)
+      await loadSelectionsForGw(gwData, user.id, gwsData || [])
+    }
+  }
 
-      if (selData?.length) {
-        setSquad(selData.map(s => s.player_id))
-        setStarters(selData.filter(s => s.is_starter).map(s => s.player_id))
-        setCaptain(selData.find(s => s.is_captain)?.player_id || null)
-      } else {
-        // No selections yet — carry over from most recent previous gameweek
-        const { data: allGws } = await supabase
-          .from('gameweeks')
-          .select('id, number, label')
-          .order('number', { ascending: false })
+  async function loadSelectionsForGw(gw, uid, gws) {
+    setNoTeam(false)
+    setCarriedOver(null)
+    setSquad([])
+    setStarters([])
+    setCaptain(null)
+    setMyScore(null)
 
-        const prevGw = allGws?.find(g => g.id !== gwData.id)
-        if (prevGw) {
-          const { data: prevSels } = await supabase
-            .from('selections')
-            .select('*')
-            .eq('user_id', user.id)
-            .eq('gameweek_id', prevGw.id)
+    const { data: selData } = await supabase
+      .from('selections')
+      .select('*')
+      .eq('user_id', uid)
+      .eq('gameweek_id', gw.id)
 
-          if (prevSels?.length) {
-            setSquad(prevSels.map(s => s.player_id))
-            setStarters(prevSels.filter(s => s.is_starter).map(s => s.player_id))
-            setCaptain(prevSels.find(s => s.is_captain)?.player_id || null)
-            setCarriedOver(prevGw.label)
-          }
+    const isActive = activeGw ? gw.id === activeGw.id : false
+
+    if (selData?.length) {
+      setSquad(selData.map(s => s.player_id))
+      setStarters(selData.filter(s => s.is_starter).map(s => s.player_id))
+      setCaptain(selData.find(s => s.is_captain)?.player_id || null)
+    } else if (isActive) {
+      // Active GW with no selections — carry over from previous
+      const prevGw = (gws || allGameweeks).find(g => g.id !== gw.id)
+      if (prevGw) {
+        const { data: prevSels } = await supabase
+          .from('selections')
+          .select('*')
+          .eq('user_id', uid)
+          .eq('gameweek_id', prevGw.id)
+
+        if (prevSels?.length) {
+          setSquad(prevSels.map(s => s.player_id))
+          setStarters(prevSels.filter(s => s.is_starter).map(s => s.player_id))
+          setCaptain(prevSels.find(s => s.is_captain)?.player_id || null)
+          setCarriedOver(prevGw.label)
         }
       }
-
-      const { data: scoreData } = await supabase
-        .from('gameweek_scores')
-        .select('points')
-        .eq('user_id', user.id)
-        .eq('gameweek_id', gwData.id)
-        .single()
-      if (scoreData) setMyScore(scoreData.points)
+    } else {
+      setNoTeam(true)
     }
+
+    const { data: scoreData } = await supabase
+      .from('gameweek_scores')
+      .select('points')
+      .eq('user_id', uid)
+      .eq('gameweek_id', gw.id)
+      .single()
+    if (scoreData) setMyScore(scoreData.points)
+  }
+
+  async function handleGwNav(direction) {
+    const idx = allGameweeks.findIndex(g => g.id === selectedGw.id)
+    const next = allGameweeks[idx + direction]
+    if (!next) return
+    setEditMode(false)
+    setSelectedPlayer(null)
+    setError('')
+    setSelectedGw(next)
+    await loadSelectionsForGw(next, user.id, allGameweeks)
   }
 
   // ── Pick mode ──────────────────────────────────────────────────────────
@@ -110,6 +139,7 @@ export default function TeamSelection() {
 
   // ── Pitch view ─────────────────────────────────────────────────────────
   function handlePitchClick(playerId) {
+    if (isHistorical) return
     setError('')
     const isStarter = starters.includes(playerId)
 
@@ -133,7 +163,6 @@ export default function TeamSelection() {
       const movingToBench = selIsStarter ? selectedPlayer : playerId
       const movingToStarters = selIsStarter ? playerId : selectedPlayer
 
-      // Validate: resulting XI must still have at least 1 of each position
       const newStarters = starters.filter(id => id !== movingToBench).concat(movingToStarters)
       const newStarterPlayers = newStarters.map(id => players.find(p => p.id === id))
       for (const pos of POSITIONS) {
@@ -156,6 +185,7 @@ export default function TeamSelection() {
 
   function toggleCaptain(e, playerId) {
     e.stopPropagation()
+    if (isHistorical) return
     if (!starters.includes(playerId)) return
     setCaptain(captain === playerId ? null : playerId)
   }
@@ -182,11 +212,11 @@ export default function TeamSelection() {
     await supabase.from('selections')
       .delete()
       .eq('user_id', user.id)
-      .eq('gameweek_id', gameweek.id)
+      .eq('gameweek_id', activeGw.id)
 
     const rows = squad.map(playerId => ({
       user_id: user.id,
-      gameweek_id: gameweek.id,
+      gameweek_id: activeGw.id,
       player_id: playerId,
       is_starter: starters.includes(playerId),
       is_captain: captain === playerId,
@@ -200,19 +230,36 @@ export default function TeamSelection() {
 
   const benchPlayers = squad.filter(id => !starters.includes(id))
 
+  // ── Gameweek navigator ─────────────────────────────────────────────────
+  const gwIndex = allGameweeks.findIndex(g => g.id === selectedGw?.id)
+  const canGoNewer = gwIndex > 0
+  const canGoOlder = gwIndex < allGameweeks.length - 1
+
+  function GwNavigator() {
+    return (
+      <div className="gw-navigator">
+        <button className="gw-nav-btn" onClick={() => handleGwNav(1)} disabled={!canGoOlder}>‹</button>
+        <span className="gw-nav-label">{selectedGw?.label || '—'}</span>
+        <button className="gw-nav-btn" onClick={() => handleGwNav(-1)} disabled={!canGoNewer}>›</button>
+      </div>
+    )
+  }
+
   // ── TEAM VIEW ──────────────────────────────────────────────────────────
-  if (showTeamView) {
+  if (showTeamView || (isHistorical && !noTeam && squad.length > 0)) {
     const selIsStarter = selectedPlayer ? starters.includes(selectedPlayer) : null
 
     return (
       <div className="page team-page">
         <div className="page-header">
           <div>
-            <h2 className="page-title">{gameweek?.label || 'No Active Gameweek'}</h2>
+            <h2 className="page-title">My Team</h2>
             <p className="page-sub">
-              {selectedPlayer
-                ? `Select a player to swap with ${players.find(p => p.id === selectedPlayer)?.name.split(' ').slice(-1)[0]}`
-                : 'Tap a player to swap · Tap C to captain'}
+              {isHistorical
+                ? 'Historical team — read only'
+                : selectedPlayer
+                  ? `Select a player to swap with ${players.find(p => p.id === selectedPlayer)?.name.split(' ').slice(-1)[0]}`
+                  : 'Tap a player to swap · Tap C to captain'}
             </p>
           </div>
           <div className="header-right">
@@ -222,11 +269,15 @@ export default function TeamSelection() {
                 <span className="score-label">pts</span>
               </div>
             )}
-            <button className="secondary-btn" onClick={() => { setEditMode(true); setSelectedPlayer(null) }}>
-              Edit Squad
-            </button>
+            {!isHistorical && (
+              <button className="secondary-btn" onClick={() => { setEditMode(true); setSelectedPlayer(null) }}>
+                Edit Squad
+              </button>
+            )}
           </div>
         </div>
+
+        <GwNavigator />
 
         {carriedOver && (
           <div className="carryover-banner">
@@ -245,7 +296,7 @@ export default function TeamSelection() {
                 <div key={pos} className="pitch-row">
                   {rowPlayers.map(player => {
                     const isSelected = selectedPlayer === player.id
-                    const isSwapTarget = selectedPlayer && !selIsStarter && selectedPlayer !== player.id
+                    const isSwapTarget = !isHistorical && selectedPlayer && !selIsStarter && selectedPlayer !== player.id
                     return (
                       <div
                         key={player.id}
@@ -255,10 +306,12 @@ export default function TeamSelection() {
                         {captain === player.id && <span className="captain-badge">C</span>}
                         <div className="pitch-player-shirt">{POS_NOR[player.position]}</div>
                         <div className="pitch-player-name">{shortName(player.name)}</div>
-                        <button
-                          className={`captain-toggle${captain === player.id ? ' active' : ''}`}
-                          onClick={e => toggleCaptain(e, player.id)}
-                        >C</button>
+                        {!isHistorical && (
+                          <button
+                            className={`captain-toggle${captain === player.id ? ' active' : ''}`}
+                            onClick={e => toggleCaptain(e, player.id)}
+                          >C</button>
+                        )}
                       </div>
                     )
                   })}
@@ -273,7 +326,7 @@ export default function TeamSelection() {
               {benchPlayers.map(id => {
                 const player = players.find(p => p.id === id)
                 const isSelected = selectedPlayer === id
-                const isSwapTarget = selectedPlayer && selIsStarter && selectedPlayer !== id
+                const isSwapTarget = !isHistorical && selectedPlayer && selIsStarter && selectedPlayer !== id
                 return (
                   <div
                     key={id}
@@ -290,13 +343,33 @@ export default function TeamSelection() {
         </div>
 
         {error && <div className="form-error save-error">{error}</div>}
-        <button
-          className={`save-btn${saved ? ' saved' : ''}`}
-          onClick={saveSelection}
-          disabled={saving}
-        >
-          {saving ? 'Saving...' : saved ? '✓ Saved!' : 'Save Team'}
-        </button>
+        {!isHistorical && (
+          <button
+            className={`save-btn${saved ? ' saved' : ''}`}
+            onClick={saveSelection}
+            disabled={saving}
+          >
+            {saving ? 'Saving...' : saved ? '✓ Saved!' : 'Save Team'}
+          </button>
+        )}
+      </div>
+    )
+  }
+
+  // ── HISTORICAL — NO TEAM ───────────────────────────────────────────────
+  if (isHistorical && noTeam) {
+    return (
+      <div className="page team-page">
+        <div className="page-header">
+          <div>
+            <h2 className="page-title">My Team</h2>
+            <p className="page-sub">Historical team</p>
+          </div>
+        </div>
+        <GwNavigator />
+        <div className="empty-state" style={{ marginTop: '2rem' }}>
+          No team saved for this gameweek
+        </div>
       </div>
     )
   }
@@ -306,7 +379,7 @@ export default function TeamSelection() {
     <div className="page team-page">
       <div className="page-header">
         <div>
-          <h2 className="page-title">{gameweek?.label || 'No Active Gameweek'}</h2>
+          <h2 className="page-title">{activeGw?.label || 'No Active Gameweek'}</h2>
           <p className="page-sub">Pick your 8-man squad, choose 5 starters, and set your captain</p>
         </div>
         <div className="header-right">
@@ -323,6 +396,8 @@ export default function TeamSelection() {
           )}
         </div>
       </div>
+
+      <GwNavigator />
 
       {carriedOver && (
         <div className="carryover-banner">
