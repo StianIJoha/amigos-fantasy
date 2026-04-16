@@ -18,6 +18,7 @@ export default function TeamSelection() {
   const [myScore, setMyScore] = useState(null)
   const [editMode, setEditMode] = useState(false)
   const [selectedPlayer, setSelectedPlayer] = useState(null)
+  const [carriedOver, setCarriedOver] = useState(null) // previous gw label if carried over
 
   const showTeamView = squad.length === 8 && !editMode
 
@@ -42,6 +43,28 @@ export default function TeamSelection() {
         setSquad(selData.map(s => s.player_id))
         setStarters(selData.filter(s => s.is_starter).map(s => s.player_id))
         setCaptain(selData.find(s => s.is_captain)?.player_id || null)
+      } else {
+        // No selections yet — carry over from most recent previous gameweek
+        const { data: allGws } = await supabase
+          .from('gameweeks')
+          .select('id, number, label')
+          .order('number', { ascending: false })
+
+        const prevGw = allGws?.find(g => g.id !== gwData.id)
+        if (prevGw) {
+          const { data: prevSels } = await supabase
+            .from('selections')
+            .select('*')
+            .eq('user_id', user.id)
+            .eq('gameweek_id', prevGw.id)
+
+          if (prevSels?.length) {
+            setSquad(prevSels.map(s => s.player_id))
+            setStarters(prevSels.filter(s => s.is_starter).map(s => s.player_id))
+            setCaptain(prevSels.find(s => s.is_captain)?.player_id || null)
+            setCarriedOver(prevGw.label)
+          }
+        }
       }
 
       const { data: scoreData } = await supabase
@@ -163,7 +186,7 @@ export default function TeamSelection() {
 
     const { error: insertError } = await supabase.from('selections').insert(rows)
     if (insertError) setError(insertError.message)
-    else { setSaved(true); setTimeout(() => setSaved(false), 3000) }
+    else { setSaved(true); setCarriedOver(null); setTimeout(() => setSaved(false), 3000) }
     setSaving(false)
   }
 
@@ -196,6 +219,12 @@ export default function TeamSelection() {
             </button>
           </div>
         </div>
+
+        {carriedOver && (
+          <div className="carryover-banner">
+            Team carried over from {carriedOver} — save to confirm your selection
+          </div>
+        )}
 
         <div className="pitch-container">
           <div className="pitch">
@@ -286,6 +315,12 @@ export default function TeamSelection() {
           )}
         </div>
       </div>
+
+      {carriedOver && (
+        <div className="carryover-banner">
+          Team carried over from {carriedOver} — save to confirm your selection
+        </div>
+      )}
 
       <div className="selection-status">
         <div className={`status-pill ${squad.length === 8 ? 'done' : ''}`}>Squad: {squad.length}/8</div>
