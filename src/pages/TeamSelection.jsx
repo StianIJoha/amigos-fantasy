@@ -34,6 +34,30 @@ export default function TeamSelection() {
   const isHistorical = selectedGw && activeGw && selectedGw.id !== activeGw.id
   const showTeamView = squad.length === 8 && !editMode
 
+  const [countdown, setCountdown] = useState('')
+
+  useEffect(() => {
+    if (!activeGw?.deadline) { setCountdown(''); return }
+
+    function tick() {
+      const diff = new Date(activeGw.deadline) - new Date()
+      if (diff <= 0) { setCountdown('Deadline passed'); return }
+
+      const d = Math.floor(diff / 86400000)
+      const h = Math.floor((diff % 86400000) / 3600000)
+      const m = Math.floor((diff % 3600000) / 60000)
+      const s = Math.floor((diff % 60000) / 1000)
+
+      if (d > 0) setCountdown(`${d}d ${h}h ${m}m`)
+      else if (h > 0) setCountdown(`${h}h ${m}m ${s}s`)
+      else setCountdown(`${m}m ${s}s`)
+    }
+
+    tick()
+    const id = setInterval(tick, 1000)
+    return () => clearInterval(id)
+  }, [activeGw])
+
   useEffect(() => { fetchData() }, [user])
 
   async function fetchData() {
@@ -236,11 +260,19 @@ export default function TeamSelection() {
   const canGoOlder = gwIndex < allGameweeks.length - 1
 
   function GwNavigator() {
+    const urgent = countdown && !countdown.includes('d') && !countdown.includes('Deadline')
     return (
-      <div className="gw-navigator">
-        <button className="gw-nav-btn" onClick={() => handleGwNav(1)} disabled={!canGoOlder}>‹</button>
-        <span className="gw-nav-label">{selectedGw?.label || '—'}</span>
-        <button className="gw-nav-btn" onClick={() => handleGwNav(-1)} disabled={!canGoNewer}>›</button>
+      <div className="gw-navigator-wrap">
+        <div className="gw-navigator">
+          <button className="gw-nav-btn" onClick={() => handleGwNav(1)} disabled={!canGoOlder}>‹</button>
+          <span className="gw-nav-label">{selectedGw?.label || '—'}</span>
+          <button className="gw-nav-btn" onClick={() => handleGwNav(-1)} disabled={!canGoNewer}>›</button>
+        </div>
+        {!isHistorical && countdown && (
+          <div className={`deadline-countdown${urgent ? ' urgent' : ''}`}>
+            {countdown === 'Deadline passed' ? 'Deadline passed' : `Deadline in ${countdown}`}
+          </div>
+        )}
       </div>
     )
   }
