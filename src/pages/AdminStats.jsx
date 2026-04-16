@@ -312,22 +312,24 @@ export default function AdminStats() {
                       }
                     </td>
                     <td className="gw-actions">
-                      {!gw.is_active && (
-                        <button
-                          className="set-active-btn"
-                          onClick={() => setActiveGameweek(gw.id)}
-                          disabled={settingActive === gw.id}
-                        >
-                          {settingActive === gw.id ? '...' : 'Set Active'}
-                        </button>
-                      )}
-                      {!gw.is_active && (
-                        <button
-                          className="delete-gw-btn"
-                          onClick={() => deleteGameweek(gw.id)}
-                        >
-                          Delete
-                        </button>
+                      {gw.is_active ? (
+                        <span className="inactive-badge">—</span>
+                      ) : (
+                        <>
+                          <button
+                            className="set-active-btn"
+                            onClick={() => setActiveGameweek(gw.id)}
+                            disabled={settingActive === gw.id}
+                          >
+                            {settingActive === gw.id ? '...' : 'Set Active'}
+                          </button>
+                          <button
+                            className="delete-gw-btn"
+                            onClick={() => deleteGameweek(gw.id)}
+                          >
+                            Delete
+                          </button>
+                        </>
                       )}
                     </td>
                   </tr>
