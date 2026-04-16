@@ -7,7 +7,8 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
 // Points calculation rules
 export const POINTS_RULES = {
-  minutesPlayed: 2,        // 60+ minutes
+  appearance: 1,           // played at all
+  minutesPlayed: 1,        // 60+ minutes (bonus on top of appearance)
   goalGK: 6,
   goalDEF: 6,
   goalMID: 5,
@@ -22,6 +23,7 @@ export const POINTS_RULES = {
 
 export function calculatePlayerPoints(stats, position) {
   let points = 0
+  if (stats.minutes_played > 0) points += POINTS_RULES.appearance
   if (stats.minutes_played >= 60) points += POINTS_RULES.minutesPlayed
   if (stats.goals > 0) {
     const goalPoints = position === 'GK' ? POINTS_RULES.goalGK

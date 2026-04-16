@@ -202,7 +202,8 @@ export default function AdminStats() {
       <div className="points-legend">
         <h4>Points Rules</h4>
         <div className="legend-grid">
-          <span>60+ mins played</span><span>+2</span>
+          <span>Played at all</span><span>+1</span>
+          <span>60+ mins played</span><span>+1</span>
           <span>Goal (FWD)</span><span>+4</span>
           <span>Goal (MID)</span><span>+5</span>
           <span>Goal (DEF/GK)</span><span>+6</span>
