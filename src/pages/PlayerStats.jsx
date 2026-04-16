@@ -6,6 +6,7 @@ const POS_LABELS = { GK: 'KEE', DEF: 'FOR', MID: 'MID', FWD: 'ANG' }
 export default function PlayerStats() {
   const [aggregated, setAggregated] = useState([])
   const [loading, setLoading] = useState(true)
+  const [open, setOpen] = useState({ 'Top Points': true })
 
   useEffect(() => { fetchStats() }, [])
 
@@ -71,22 +72,30 @@ export default function PlayerStats() {
       <div className="stats-categories">
         {categories.map(cat => (
           <div key={cat.title} className="section">
-            <h3 className="section-title">{cat.title}</h3>
-            {cat.data.length === 0 ? (
-              <div className="empty-state">No data yet</div>
-            ) : (
-              <div className="board">
-                {cat.data.map((player, i) => (
-                  <div key={player.id} className="board-row">
-                    <span className="rank">#{i + 1}</span>
-                    <span className={`pos-badge ${player.position.toLowerCase()}`}>
-                      {POS_LABELS[player.position]}
-                    </span>
-                    <span className="board-name">{player.name}</span>
-                    <span className="board-pts">{player[cat.key]} {player[cat.key] === 1 ? cat.unit : cat.unit + 's'}</span>
-                  </div>
-                ))}
-              </div>
+            <button
+              className="section-title collapsible"
+              onClick={() => setOpen(o => ({ ...o, [cat.title]: !o[cat.title] }))}
+            >
+              {cat.title}
+              <span className="collapse-arrow">{open[cat.title] ? '▲' : '▼'}</span>
+            </button>
+            {open[cat.title] && (
+              cat.data.length === 0 ? (
+                <div className="empty-state">No data yet</div>
+              ) : (
+                <div className="board">
+                  {cat.data.map((player, i) => (
+                    <div key={player.id} className="board-row">
+                      <span className="rank">#{i + 1}</span>
+                      <span className={`pos-badge ${player.position.toLowerCase()}`}>
+                        {POS_LABELS[player.position]}
+                      </span>
+                      <span className="board-name">{player.name}</span>
+                      <span className="board-pts">{player[cat.key]} {player[cat.key] === 1 ? cat.unit : cat.unit + 's'}</span>
+                    </div>
+                  ))}
+                </div>
+              )
             )}
           </div>
         ))}

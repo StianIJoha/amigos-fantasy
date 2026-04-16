@@ -436,6 +436,13 @@ body {
   text-transform: uppercase; color: var(--text-dim);
   margin-bottom: 0.75rem;
 }
+.section-title.collapsible {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; background: none; border: none; padding: 0;
+  cursor: pointer; text-align: left;
+}
+.section-title.collapsible:hover { color: var(--text); }
+.collapse-arrow { font-size: 0.75rem; margin-left: 0.5rem; }
 .board { display: flex; flex-direction: column; gap: 0.4rem; }
 .board-row {
   display: flex; align-items: center; gap: 1rem;
