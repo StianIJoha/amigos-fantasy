@@ -60,7 +60,11 @@ export default function TeamSelection() {
 
   function formatDeadline(deadline) {
     const date = new Date(deadline)
-    return date.toLocaleString('no-NO', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    const h = String(date.getHours()).padStart(2, '0')
+    const m = String(date.getMinutes()).padStart(2, '0')
+    return `${days[date.getDay()]} ${date.getDate()} ${months[date.getMonth()]} ${h}:${m}`
   }
 
   useEffect(() => { fetchData() }, [user])
