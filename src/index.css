@@ -232,7 +232,7 @@ body {
 .player-card.is-captain { border-color: var(--gold); background: rgba(255,214,0,0.07); }
 .player-name {
   font-weight: 600; font-size: 0.95rem; margin-bottom: 0.5rem;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  word-break: break-word;
 }
 .player-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 .action-btn {
