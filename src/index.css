@@ -500,6 +500,59 @@ body {
 .legend-grid span:nth-child(even) { color: var(--green); font-weight: 700; text-align: right; }
 .legend-grid span:nth-child(odd) { color: var(--text-dim); }
 
+/* ======================== ADMIN TABS ======================== */
+.admin-tabs {
+  display: flex; gap: 0.5rem; margin-bottom: 1.5rem;
+  border-bottom: 2px solid var(--border); padding-bottom: 0;
+}
+.admin-tab-btn {
+  background: none; border: none; cursor: pointer;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1rem; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-dim);
+  padding: 0.5rem 1.25rem;
+  border-bottom: 3px solid transparent; margin-bottom: -2px;
+  transition: all 0.15s;
+}
+.admin-tab-btn:hover { color: var(--text); }
+.admin-tab-btn.active { color: var(--green); border-bottom-color: var(--green); }
+
+.gw-table-wrapper { overflow-x: auto; margin-bottom: 1.5rem; }
+
+.deadline-input {
+  background: var(--bg2); border: 1px solid var(--border);
+  color: var(--text); border-radius: 4px; padding: 0.3rem 0.5rem;
+  font-size: 0.85rem; font-family: 'Barlow', sans-serif;
+}
+.deadline-input:focus { outline: none; border-color: var(--green); }
+
+.active-badge {
+  background: var(--green-glow); border: 1px solid var(--green);
+  color: var(--green); font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em;
+  text-transform: uppercase; border-radius: 4px; padding: 0.15rem 0.5rem;
+}
+.inactive-badge { color: var(--text-dim); font-size: 0.9rem; }
+
+.set-active-btn {
+  background: none; border: 1px solid var(--border);
+  color: var(--text-dim); font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.8rem; font-weight: 700; letter-spacing: 0.05em;
+  text-transform: uppercase; border-radius: 4px; padding: 0.25rem 0.7rem;
+  cursor: pointer; transition: all 0.15s;
+}
+.set-active-btn:hover { border-color: var(--green); color: var(--green); }
+.set-active-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.gw-create-form {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 1.25rem; margin-top: 1rem;
+}
+.gw-form-fields {
+  display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;
+}
+.gw-form-fields .field { flex: 1; min-width: 200px; }
+
 /* ======================== RESPONSIVE ======================== */
 @media (max-width: 600px) {
   /* Nav: two rows — logo+signout on top, links on bottom */

@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { calculatePlayerPoints } from '../lib/supabase'
 
+const POSITIONS = ['GK', 'DEF', 'MID', 'FWD']
+
 export default function AdminStats() {
+  const [adminTab, setAdminTab] = useState('stats')
+
+  // ── Stats state ────────────────────────────────────────────────────────
   const [players, setPlayers] = useState([])
   const [gameweeks, setGameweeks] = useState([])
   const [selectedGw, setSelectedGw] = useState(null)
@@ -11,6 +16,13 @@ export default function AdminStats() {
   const [saved, setSaved] = useState(false)
   const [scoring, setScoring] = useState(false)
   const [scoredMsg, setScoredMsg] = useState('')
+
+  // ── Gameweeks state ────────────────────────────────────────────────────
+  const [newLabel, setNewLabel] = useState('')
+  const [newDeadline, setNewDeadline] = useState('')
+  const [creatingGw, setCreatingGw] = useState(false)
+  const [gwMsg, setGwMsg] = useState('')
+  const [settingActive, setSettingActive] = useState(null)
 
   useEffect(() => { fetchData() }, [])
 
@@ -23,8 +35,12 @@ export default function AdminStats() {
     setGameweeks(gwData || [])
     const active = gwData?.find(g => g.is_active)
     if (active) { setSelectedGw(active.id); loadStats(active.id, playerData) }
+    // Pre-fill new gameweek label
+    const nextNum = (gwData?.length || 0) + 1
+    setNewLabel(`Gameweek ${nextNum}`)
   }
 
+  // ── Stats functions ────────────────────────────────────────────────────
   async function loadStats(gwId, playerList = players) {
     const { data } = await supabase.from('gameweek_stats').select('*').eq('gameweek_id', gwId)
     const map = {}
@@ -54,7 +70,6 @@ export default function AdminStats() {
       gameweek_id: selectedGw,
       points_calculated: calculatePlayerPoints(s, players.find(p => p.id === s.player_id)?.position)
     }))
-
     const { error } = await supabase.from('gameweek_stats').upsert(rows, { onConflict: 'gameweek_id,player_id' })
     if (!error) { setSaved(true); setTimeout(() => setSaved(false), 2000) }
     setSaving(false)
@@ -65,18 +80,14 @@ export default function AdminStats() {
     setScoring(true)
     setScoredMsg('')
 
-    // Get all selections for this gameweek
     const { data: selections } = await supabase
-      .from('selections')
-      .select('*, players(*)')
+      .from('selections').select('*, players(*)')
       .eq('gameweek_id', selectedGw)
 
     const { data: statsData } = await supabase
-      .from('gameweek_stats')
-      .select('*, players(*)')
+      .from('gameweek_stats').select('*, players(*)')
       .eq('gameweek_id', selectedGw)
 
-    // Group selections by user
     const userMap = {}
     selections?.forEach(sel => {
       if (!userMap[sel.user_id]) userMap[sel.user_id] = []
@@ -99,7 +110,6 @@ export default function AdminStats() {
 
     await supabase.from('gameweek_scores').upsert(scoreRows, { onConflict: 'user_id,gameweek_id' })
 
-    // Update total points on profiles
     const { data: allScores } = await supabase.from('gameweek_scores').select('user_id, points')
     const totals = {}
     allScores?.forEach(s => { totals[s.user_id] = (totals[s.user_id] || 0) + s.points })
@@ -111,110 +121,235 @@ export default function AdminStats() {
     setScoring(false)
   }
 
-  const POSITIONS = ['GK', 'DEF', 'MID', 'FWD']
+  // ── Gameweek management functions ──────────────────────────────────────
+  async function createGameweek() {
+    if (!newLabel.trim()) return
+    setCreatingGw(true)
+    setGwMsg('')
+    const nextNum = gameweeks.length + 1
+    const { error } = await supabase.from('gameweeks').insert({
+      number: nextNum,
+      label: newLabel.trim(),
+      deadline: newDeadline || null,
+      is_active: false,
+    })
+    if (error) {
+      setGwMsg(`Error: ${error.message}`)
+    } else {
+      const { data: gwData } = await supabase.from('gameweeks').select('*').order('number')
+      setGameweeks(gwData || [])
+      const nextNextNum = (gwData?.length || 0) + 1
+      setNewLabel(`Gameweek ${nextNextNum}`)
+      setNewDeadline('')
+      setGwMsg('✓ Gameweek created!')
+      setTimeout(() => setGwMsg(''), 3000)
+    }
+    setCreatingGw(false)
+  }
+
+  async function setActiveGameweek(gwId) {
+    setSettingActive(gwId)
+    // Deactivate all, then activate selected
+    await supabase.from('gameweeks').update({ is_active: false }).neq('id', '')
+    await supabase.from('gameweeks').update({ is_active: true }).eq('id', gwId)
+    const { data: gwData } = await supabase.from('gameweeks').select('*').order('number')
+    setGameweeks(gwData || [])
+    setSelectedGw(gwId)
+    loadStats(gwId)
+    setSettingActive(null)
+  }
+
+  async function updateDeadline(gwId, deadline) {
+    await supabase.from('gameweeks').update({ deadline: deadline || null }).eq('id', gwId)
+    setGameweeks(prev => prev.map(g => g.id === gwId ? { ...g, deadline } : g))
+  }
+
+  function formatDeadline(dt) {
+    if (!dt) return '—'
+    return new Date(dt).toLocaleString('no-NO', {
+      day: 'numeric', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    })
+  }
 
   return (
     <div className="page admin-page">
       <div className="page-header">
         <div>
-          <h2 className="page-title">Admin — Enter Stats</h2>
-          <p className="page-sub">Enter player stats, then calculate scores</p>
-        </div>
-        <div className="admin-gw-select">
-          <select
-            value={selectedGw || ''}
-            onChange={e => { setSelectedGw(e.target.value); loadStats(e.target.value) }}
-          >
-            {gameweeks.map(gw => (
-              <option key={gw.id} value={gw.id}>{gw.label}</option>
-            ))}
-          </select>
+          <h2 className="page-title">Admin</h2>
         </div>
       </div>
 
-      <div className="stats-table-wrapper">
-        <table className="stats-table">
-          <thead>
-            <tr>
-              <th>Player</th>
-              <th>Pos</th>
-              <th>Mins</th>
-              <th>Goals</th>
-              <th>Assists</th>
-              <th>CS</th>
-              <th>Yellow</th>
-              <th>Red</th>
-              <th>Pts</th>
-            </tr>
-          </thead>
-          <tbody>
-            {POSITIONS.map(pos =>
-              players.filter(p => p.position === pos).map(player => {
-                const s = stats[player.id] || {}
-                const pts = calculatePlayerPoints(s, pos)
-                return (
-                  <tr key={player.id}>
-                    <td className="player-name-cell">{player.name}</td>
-                    <td><span className={`pos-badge ${pos.toLowerCase()}`}>{pos}</span></td>
+      <div className="admin-tabs">
+        <button
+          className={`admin-tab-btn ${adminTab === 'stats' ? 'active' : ''}`}
+          onClick={() => setAdminTab('stats')}
+        >Stats Entry</button>
+        <button
+          className={`admin-tab-btn ${adminTab === 'gameweeks' ? 'active' : ''}`}
+          onClick={() => setAdminTab('gameweeks')}
+        >Gameweeks</button>
+      </div>
+
+      {/* ── STATS TAB ── */}
+      {adminTab === 'stats' && (
+        <>
+          <div className="admin-gw-select" style={{ marginBottom: '1.5rem' }}>
+            <select
+              value={selectedGw || ''}
+              onChange={e => { setSelectedGw(e.target.value); loadStats(e.target.value) }}
+            >
+              {gameweeks.map(gw => (
+                <option key={gw.id} value={gw.id}>{gw.label}{gw.is_active ? ' (active)' : ''}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="stats-table-wrapper">
+            <table className="stats-table">
+              <thead>
+                <tr>
+                  <th>Player</th><th>Pos</th><th>Mins</th><th>Goals</th>
+                  <th>Assists</th><th>CS</th><th>Yellow</th><th>Red</th><th>Pts</th>
+                </tr>
+              </thead>
+              <tbody>
+                {POSITIONS.map(pos =>
+                  players.filter(p => p.position === pos).map(player => {
+                    const s = stats[player.id] || {}
+                    const pts = calculatePlayerPoints(s, pos)
+                    return (
+                      <tr key={player.id}>
+                        <td className="player-name-cell">{player.name}</td>
+                        <td><span className={`pos-badge ${pos.toLowerCase()}`}>{pos}</span></td>
+                        <td><input type="number" min="0" max="90" value={s.minutes_played || 0}
+                          onChange={e => updateStat(player.id, 'minutes_played', e.target.value)} /></td>
+                        <td><input type="number" min="0" value={s.goals || 0}
+                          onChange={e => updateStat(player.id, 'goals', e.target.value)} /></td>
+                        <td><input type="number" min="0" value={s.assists || 0}
+                          onChange={e => updateStat(player.id, 'assists', e.target.value)} /></td>
+                        <td><input type="checkbox" checked={s.clean_sheet || false}
+                          onChange={e => updateStat(player.id, 'clean_sheet', e.target.checked)} /></td>
+                        <td><input type="number" min="0" max="2" value={s.yellow_cards || 0}
+                          onChange={e => updateStat(player.id, 'yellow_cards', e.target.value)} /></td>
+                        <td><input type="number" min="0" max="1" value={s.red_cards || 0}
+                          onChange={e => updateStat(player.id, 'red_cards', e.target.value)} /></td>
+                        <td className={`pts-cell ${pts > 0 ? 'positive' : ''}`}>{pts}</td>
+                      </tr>
+                    )
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="admin-actions">
+            <button className={`save-btn ${saved ? 'saved' : ''}`} onClick={saveStats} disabled={saving}>
+              {saving ? 'Saving...' : saved ? '✓ Stats Saved!' : 'Save Stats'}
+            </button>
+            <button className="score-btn" onClick={calculateAllScores} disabled={scoring}>
+              {scoring ? 'Calculating...' : 'Calculate All Scores'}
+            </button>
+            {scoredMsg && <span className="scored-msg">{scoredMsg}</span>}
+          </div>
+
+          <div className="points-legend">
+            <h4>Points Rules</h4>
+            <div className="legend-grid">
+              <span>Played at all</span><span>+1</span>
+              <span>60+ mins played</span><span>+1</span>
+              <span>Goal (FWD)</span><span>+4</span>
+              <span>Goal (MID)</span><span>+5</span>
+              <span>Goal (DEF/GK)</span><span>+6</span>
+              <span>Assist</span><span>+3</span>
+              <span>Clean sheet (DEF/GK)</span><span>+4</span>
+              <span>Clean sheet (MID)</span><span>+1</span>
+              <span>Yellow card</span><span>-1</span>
+              <span>Red card</span><span>-3</span>
+              <span>Captain</span><span>×2</span>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* ── GAMEWEEKS TAB ── */}
+      {adminTab === 'gameweeks' && (
+        <>
+          <div className="gw-table-wrapper">
+            <table className="stats-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Label</th>
+                  <th>Deadline</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {gameweeks.map(gw => (
+                  <tr key={gw.id}>
+                    <td>{gw.number}</td>
+                    <td>{gw.label}</td>
                     <td>
-                      <input type="number" min="0" max="90" value={s.minutes_played || 0}
-                        onChange={e => updateStat(player.id, 'minutes_played', e.target.value)} />
+                      <input
+                        type="datetime-local"
+                        className="deadline-input"
+                        defaultValue={gw.deadline ? gw.deadline.slice(0, 16) : ''}
+                        onBlur={e => updateDeadline(gw.id, e.target.value)}
+                      />
                     </td>
                     <td>
-                      <input type="number" min="0" value={s.goals || 0}
-                        onChange={e => updateStat(player.id, 'goals', e.target.value)} />
+                      {gw.is_active
+                        ? <span className="active-badge">Active</span>
+                        : <span className="inactive-badge">—</span>
+                      }
                     </td>
                     <td>
-                      <input type="number" min="0" value={s.assists || 0}
-                        onChange={e => updateStat(player.id, 'assists', e.target.value)} />
+                      {!gw.is_active && (
+                        <button
+                          className="set-active-btn"
+                          onClick={() => setActiveGameweek(gw.id)}
+                          disabled={settingActive === gw.id}
+                        >
+                          {settingActive === gw.id ? '...' : 'Set Active'}
+                        </button>
+                      )}
                     </td>
-                    <td>
-                      <input type="checkbox" checked={s.clean_sheet || false}
-                        onChange={e => updateStat(player.id, 'clean_sheet', e.target.checked)} />
-                    </td>
-                    <td>
-                      <input type="number" min="0" max="2" value={s.yellow_cards || 0}
-                        onChange={e => updateStat(player.id, 'yellow_cards', e.target.value)} />
-                    </td>
-                    <td>
-                      <input type="number" min="0" max="1" value={s.red_cards || 0}
-                        onChange={e => updateStat(player.id, 'red_cards', e.target.value)} />
-                    </td>
-                    <td className={`pts-cell ${pts > 0 ? 'positive' : ''}`}>{pts}</td>
                   </tr>
-                )
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-      <div className="admin-actions">
-        <button className={`save-btn ${saved ? 'saved' : ''}`} onClick={saveStats} disabled={saving}>
-          {saving ? 'Saving...' : saved ? '✓ Stats Saved!' : 'Save Stats'}
-        </button>
-        <button className="score-btn" onClick={calculateAllScores} disabled={scoring}>
-          {scoring ? 'Calculating...' : 'Calculate All Scores'}
-        </button>
-        {scoredMsg && <span className="scored-msg">{scoredMsg}</span>}
-      </div>
-
-      <div className="points-legend">
-        <h4>Points Rules</h4>
-        <div className="legend-grid">
-          <span>Played at all</span><span>+1</span>
-          <span>60+ mins played</span><span>+1</span>
-          <span>Goal (FWD)</span><span>+4</span>
-          <span>Goal (MID)</span><span>+5</span>
-          <span>Goal (DEF/GK)</span><span>+6</span>
-          <span>Assist</span><span>+3</span>
-          <span>Clean sheet (DEF/GK)</span><span>+4</span>
-          <span>Clean sheet (MID)</span><span>+1</span>
-          <span>Yellow card</span><span>-1</span>
-          <span>Red card</span><span>-3</span>
-          <span>Captain</span><span>×2</span>
-        </div>
-      </div>
+          <div className="gw-create-form">
+            <h3 className="section-title">Create New Gameweek</h3>
+            <div className="gw-form-fields">
+              <div className="field">
+                <label>Label</label>
+                <input
+                  type="text"
+                  value={newLabel}
+                  onChange={e => setNewLabel(e.target.value)}
+                  placeholder="e.g. Gameweek 2"
+                />
+              </div>
+              <div className="field">
+                <label>Deadline</label>
+                <input
+                  type="datetime-local"
+                  value={newDeadline}
+                  onChange={e => setNewDeadline(e.target.value)}
+                />
+              </div>
+            </div>
+            <button className="score-btn" onClick={createGameweek} disabled={creatingGw}>
+              {creatingGw ? 'Creating...' : 'Create Gameweek'}
+            </button>
+            {gwMsg && <span className="scored-msg" style={{ marginLeft: '1rem' }}>{gwMsg}</span>}
+          </div>
+        </>
+      )}
     </div>
   )
 }
