@@ -58,6 +58,11 @@ export default function TeamSelection() {
     return () => clearInterval(id)
   }, [activeGw])
 
+  function formatDeadline(deadline) {
+    const date = new Date(deadline)
+    return date.toLocaleString('no-NO', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  }
+
   useEffect(() => { fetchData() }, [user])
 
   async function fetchData() {
@@ -260,7 +265,12 @@ export default function TeamSelection() {
   const canGoOlder = gwIndex < allGameweeks.length - 1
 
   function GwNavigator() {
-    const urgent = countdown && !countdown.includes('d') && !countdown.includes('Deadline')
+    const under24h = countdown && !countdown.includes('d') && countdown !== 'Deadline passed'
+    const deadlineDisplay = !activeGw?.deadline ? null
+      : countdown === 'Deadline passed' ? { text: 'Deadline passed', urgent: false }
+      : under24h ? { text: `Deadline in ${countdown}`, urgent: true }
+      : { text: `Deadline: ${formatDeadline(activeGw.deadline)}`, urgent: false }
+
     return (
       <div className="gw-navigator-wrap">
         <div className="gw-navigator">
@@ -268,9 +278,9 @@ export default function TeamSelection() {
           <span className="gw-nav-label">{selectedGw?.label || '—'}</span>
           <button className="gw-nav-btn" onClick={() => handleGwNav(-1)} disabled={!canGoNewer}>›</button>
         </div>
-        {!isHistorical && countdown && (
-          <div className={`deadline-countdown${urgent ? ' urgent' : ''}`}>
-            {countdown === 'Deadline passed' ? 'Deadline passed' : `Deadline in ${countdown}`}
+        {!isHistorical && deadlineDisplay && (
+          <div className={`deadline-countdown${deadlineDisplay.urgent ? ' urgent' : ''}`}>
+            {deadlineDisplay.text}
           </div>
         )}
       </div>
