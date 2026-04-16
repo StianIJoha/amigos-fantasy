@@ -330,12 +330,13 @@ body {
   background: var(--green);
 }
 
-.pitch-player.pos-gk  .pitch-player-shirt { background: var(--gold); }
-.pitch-player.pos-def .pitch-player-shirt { background: var(--blue); }
-.pitch-player.pos-mid .pitch-player-shirt { background: #6496ff; }
-.pitch-player.pos-fwd .pitch-player-shirt { background: #ff6464; }
+.pitch-player.pos-gk  .pitch-player-shirt { background: #e6a800; }
+.pitch-player.pos-def .pitch-player-shirt { background: #1B52A8; }
+.pitch-player.pos-mid .pitch-player-shirt { background: #7c3aed; }
+.pitch-player.pos-fwd .pitch-player-shirt { background: #e03e1a; }
 
 .pitch-player.bench .pitch-player-shirt { opacity: 0.6; }
+.pitch-player.bench .pitch-player-name { color: var(--text); text-shadow: none; }
 
 .pitch-player.selected .pitch-player-shirt {
   border-color: #fff;
@@ -463,10 +464,10 @@ body {
   font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em;
   padding: 0.15rem 0.5rem; border-radius: 3px;
 }
-.pos-badge.gk { background: rgba(255,200,0,0.15); color: var(--gold); }
-.pos-badge.def { background: rgba(27,82,168,0.2); color: #6496ff; }
-.pos-badge.mid { background: rgba(100,150,255,0.15); color: #6496ff; }
-.pos-badge.fwd { background: rgba(255,100,100,0.15); color: #ff6464; }
+.pos-badge.gk  { background: rgba(230,168,0,0.15);  color: #e6a800; }
+.pos-badge.def { background: rgba(27,82,168,0.15);  color: #1B52A8; }
+.pos-badge.mid { background: rgba(124,58,237,0.15); color: #7c3aed; }
+.pos-badge.fwd { background: rgba(224,62,26,0.15);  color: #e03e1a; }
 
 .stats-table input[type="number"] {
   background: var(--bg2); border: 1px solid var(--border);
