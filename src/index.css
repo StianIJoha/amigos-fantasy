@@ -317,7 +317,7 @@ body {
 
 .pitch-player {
   display: flex; flex-direction: column; align-items: center;
-  cursor: pointer; position: relative; width: 68px;
+  cursor: pointer; position: relative; width: 80px;
   transition: transform 0.15s;
 }
 .pitch-player:hover { transform: translateY(-2px); }
@@ -373,10 +373,10 @@ body {
 }
 
 .pitch-player-name {
-  font-size: 0.68rem; font-weight: 600; color: #fff;
+  font-size: 0.65rem; font-weight: 600; color: #fff;
   text-align: center; margin-top: 5px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  max-width: 68px;
+  max-width: 80px;
   text-shadow: 0 1px 3px rgba(0,0,0,0.8);
 }
 
@@ -600,9 +600,9 @@ body {
   .player-grid { grid-template-columns: 1fr 1fr; }
   .admin-actions { flex-direction: column; align-items: stretch; }
   .score-btn { text-align: center; }
-  .pitch-player { width: 56px; }
+  .pitch-player { width: 62px; }
   .pitch-player-shirt { width: 40px; height: 40px; }
-  .pitch-player-name { font-size: 0.62rem; max-width: 56px; }
+  .pitch-player-name { font-size: 0.58rem; max-width: 62px; }
   .pitch-row { gap: 0.4rem; }
   .bench-row { gap: 1rem; }
 }
