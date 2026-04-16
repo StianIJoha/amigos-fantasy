@@ -253,6 +253,7 @@ body {
 }
 .gw-navigator {
   display: flex; align-items: center; justify-content: center; gap: 1rem;
+  margin-bottom: 1rem;
 }
 .deadline-countdown {
   font-family: 'Barlow Condensed', sans-serif;
@@ -723,7 +724,7 @@ body {
   .team-page .page-header { margin-bottom: 0.35rem; }
   .team-page .page-title { font-size: 1.3rem; }
   .team-page .page-sub { font-size: 0.75rem; }
-  .team-page .gw-navigator-wrap { margin-bottom: 0.3rem; }
+  .team-page .gw-navigator-wrap { margin-bottom: 0.6rem; }
   .team-page .gw-navigator { margin-bottom: 0; }
   .team-page .deadline-countdown { font-size: 0.7rem; }
   .team-page .carryover-banner { padding: 0.3rem 0.75rem; font-size: 0.75rem; margin-bottom: 0.3rem; }
