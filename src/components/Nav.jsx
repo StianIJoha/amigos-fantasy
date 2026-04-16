@@ -6,6 +6,7 @@ export default function Nav({ page, setPage, profile }) {
   return (
     <nav className="nav">
       <div className="nav-logo">
+        <img src="/KFUM-Amigos-Logo-removebg-preview.png" alt="KFUM" className="nav-logo-img" />
         <span className="nav-logo-text">AMIGOS</span>
         <span className="nav-logo-sub">FANTASY</span>
       </div>

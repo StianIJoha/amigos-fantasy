@@ -34,7 +34,7 @@ export default function LoginPage() {
       <div className="login-bg-text">AMIGOS</div>
       <div className="login-card">
         <div className="login-header">
-          <div className="login-crest">⚽</div>
+          <img src="/KFUM-Amigos-Logo-removebg-preview.png" alt="KFUM Amigos" className="login-crest" />
           <h1 className="login-title">AMIGOS FANTASY</h1>
           <p className="login-subtitle">KFUM Amigos Manager League</p>
         </div>

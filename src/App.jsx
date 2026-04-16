@@ -12,7 +12,10 @@ function AppInner() {
 
   if (loading) return (
     <div className="loading-screen">
-      <div className="loading-badge">AMIGOS FANTASY</div>
+      <div className="loading-content">
+        <img src="/KFUM-Amigos-Logo-removebg-preview.png" alt="KFUM Amigos" className="loading-logo" />
+        <div className="loading-badge">AMIGOS FANTASY</div>
+      </div>
     </div>
   )
 
