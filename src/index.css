@@ -368,6 +368,7 @@ body {
 
 .pitch-player.bench .pitch-player-shirt { opacity: 0.6; }
 .pitch-player.bench .pitch-player-name { color: var(--text); text-shadow: none; }
+.pitch-player.bench .pitch-player-pts { color: var(--text-dim); text-shadow: none; opacity: 1; }
 
 .pitch-player.selected .pitch-player-shirt {
   border-color: #fff;

@@ -176,7 +176,9 @@ export default function ViewTeam({ userId, displayName, onBack }) {
                       <div className="pitch-player-shirt">{POS_NOR[player.position]}</div>
                       <div className="pitch-player-name">{shortName(player.name)}</div>
                       {playerPoints[player.id] !== undefined && (
-                        <div className="pitch-player-pts">{playerPoints[player.id]} pts</div>
+                        <div className="pitch-player-pts">
+                          {captain === player.id ? playerPoints[player.id] * 2 : playerPoints[player.id]} pts
+                        </div>
                       )}
                     </div>
                   ))}

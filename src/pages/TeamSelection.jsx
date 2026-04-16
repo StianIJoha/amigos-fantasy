@@ -360,7 +360,9 @@ export default function TeamSelection() {
                         <div className="pitch-player-shirt">{POS_NOR[player.position]}</div>
                         <div className="pitch-player-name">{shortName(player.name)}</div>
                         {isHistorical && playerPoints[player.id] !== undefined && (
-                          <div className="pitch-player-pts">{playerPoints[player.id]} pts</div>
+                          <div className="pitch-player-pts">
+                            {captain === player.id ? playerPoints[player.id] * 2 : playerPoints[player.id]} pts
+                          </div>
                         )}
                         {!isHistorical && (
                           <button
