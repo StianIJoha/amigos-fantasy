@@ -621,6 +621,32 @@ body {
 .score-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .scored-msg { color: var(--green); font-weight: 600; }
 
+.gw-scores-admin { margin-bottom: 2rem; }
+.gw-scores-admin h4 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  margin: 0 0 0.75rem;
+}
+.gw-scores-list { display: flex; flex-direction: column; gap: 0.4rem; }
+.gw-score-row {
+  display: flex; align-items: center; gap: 0.75rem;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 0.5rem 0.75rem;
+}
+.gw-score-row.excluded { opacity: 0.5; }
+.gw-score-name { flex: 1; font-weight: 600; }
+.gw-score-pts { font-family: 'Barlow Condensed', sans-serif; font-size: 1rem; }
+.exclude-btn {
+  font-family: 'Barlow Condensed', sans-serif; font-weight: 700;
+  font-size: 0.75rem; letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 0.2rem 0.6rem; border-radius: 4px; cursor: pointer;
+  border: 1px solid var(--border); background: transparent; color: var(--text-muted);
+  transition: all 0.15s;
+}
+.exclude-btn.excluded {
+  background: var(--gold); color: #000; border-color: var(--gold);
+}
+
 .points-legend {
   background: var(--surface); border: 1px solid var(--border);
   border-radius: 8px; padding: 1.25rem;

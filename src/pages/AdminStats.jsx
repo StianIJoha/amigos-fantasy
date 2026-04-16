@@ -17,6 +17,8 @@ export default function AdminStats() {
   const [saveError, setSaveError] = useState('')
   const [scoring, setScoring] = useState(false)
   const [scoredMsg, setScoredMsg] = useState('')
+  const [gwScores, setGwScores] = useState([])
+  const [profiles, setProfiles] = useState([])
 
   // ── Gameweeks state ────────────────────────────────────────────────────
   const [newLabel, setNewLabel] = useState('')
@@ -28,20 +30,52 @@ export default function AdminStats() {
   useEffect(() => { fetchData() }, [])
 
   async function fetchData() {
-    const [{ data: playerData }, { data: gwData }] = await Promise.all([
+    const [{ data: playerData }, { data: gwData }, { data: profileData }] = await Promise.all([
       supabase.from('players').select('*').order('position').order('name'),
       supabase.from('gameweeks').select('*').order('number'),
+      supabase.from('profiles').select('id, display_name'),
     ])
     setPlayers(playerData || [])
     setGameweeks(gwData || [])
+    setProfiles(profileData || [])
     const active = gwData?.find(g => g.is_active)
-    if (active) { setSelectedGw(active.id); loadStats(active.id, playerData) }
+    if (active) { setSelectedGw(active.id); loadStats(active.id, playerData); loadGwScores(active.id) }
     // Pre-fill new gameweek label
     const nextNum = (gwData?.length || 0) + 1
     setNewLabel(`Gameweek ${nextNum}`)
   }
 
   // ── Stats functions ────────────────────────────────────────────────────
+  async function loadGwScores(gwId) {
+    const { data } = await supabase
+      .from('gameweek_scores')
+      .select('id, user_id, points, excluded_from_standings')
+      .eq('gameweek_id', gwId)
+      .order('points', { ascending: false })
+    setGwScores(data || [])
+  }
+
+  async function toggleExclusion(scoreId, current) {
+    await supabase
+      .from('gameweek_scores')
+      .update({ excluded_from_standings: !current })
+      .eq('id', scoreId)
+    setGwScores(prev => prev.map(s => s.id === scoreId ? { ...s, excluded_from_standings: !current } : s))
+    await recalcTotals()
+  }
+
+  async function recalcTotals() {
+    const { data: allScores } = await supabase
+      .from('gameweek_scores')
+      .select('user_id, points')
+      .eq('excluded_from_standings', false)
+    const totals = {}
+    allScores?.forEach(s => { totals[s.user_id] = (totals[s.user_id] || 0) + s.points })
+    for (const [uid, pts] of Object.entries(totals)) {
+      await supabase.from('profiles').update({ total_points: pts }).eq('id', uid)
+    }
+  }
+
   async function loadStats(gwId, playerList = players) {
     const { data } = await supabase.from('gameweek_stats').select('*').eq('gameweek_id', gwId)
     const map = {}
@@ -149,16 +183,19 @@ export default function AdminStats() {
       scoreRows.push({ user_id: userId, gameweek_id: selectedGw, points: total })
     }
 
-    await supabase.from('gameweek_scores').upsert(scoreRows, { onConflict: 'user_id,gameweek_id' })
+    const { data: excluded } = await supabase
+      .from('gameweek_scores')
+      .select('user_id')
+      .eq('gameweek_id', selectedGw)
+      .eq('excluded_from_standings', true)
+    const excludedIds = new Set((excluded || []).map(r => r.user_id))
+    const filteredRows = scoreRows.filter(r => !excludedIds.has(r.user_id))
 
-    const { data: allScores } = await supabase.from('gameweek_scores').select('user_id, points')
-    const totals = {}
-    allScores?.forEach(s => { totals[s.user_id] = (totals[s.user_id] || 0) + s.points })
-    for (const [uid, pts] of Object.entries(totals)) {
-      await supabase.from('profiles').update({ total_points: pts }).eq('id', uid)
-    }
+    await supabase.from('gameweek_scores').upsert(filteredRows, { onConflict: 'user_id,gameweek_id' })
+    await recalcTotals()
+    await loadGwScores(selectedGw)
 
-    setScoredMsg(`✓ Scored ${scoreRows.length} managers!`)
+    setScoredMsg(`✓ Scored ${filteredRows.length} managers!`)
     setScoring(false)
   }
 
@@ -252,7 +289,7 @@ export default function AdminStats() {
           <div className="admin-gw-select" style={{ marginBottom: '1.5rem' }}>
             <select
               value={selectedGw || ''}
-              onChange={e => { setSelectedGw(e.target.value); loadStats(e.target.value) }}
+              onChange={e => { setSelectedGw(e.target.value); loadStats(e.target.value); loadGwScores(e.target.value) }}
             >
               {gameweeks.map(gw => (
                 <option key={gw.id} value={gw.id}>{gw.label}{gw.is_active ? ' (active)' : ''}</option>
@@ -310,6 +347,30 @@ export default function AdminStats() {
             </button>
             {scoredMsg && <span className="scored-msg">{scoredMsg}</span>}
           </div>
+
+          {gwScores.length > 0 && (
+            <div className="gw-scores-admin">
+              <h4>Gameweek Scores</h4>
+              <div className="gw-scores-list">
+                {gwScores.map(s => {
+                  const profile = profiles.find(p => p.id === s.user_id)
+                  return (
+                    <div key={s.id} className={`gw-score-row ${s.excluded_from_standings ? 'excluded' : ''}`}>
+                      <span className="gw-score-name">{profile?.display_name || 'Unknown'}</span>
+                      <span className="gw-score-pts">{s.points} pts</span>
+                      <button
+                        className={`exclude-btn ${s.excluded_from_standings ? 'excluded' : ''}`}
+                        onClick={() => toggleExclusion(s.id, s.excluded_from_standings)}
+                        title={s.excluded_from_standings ? 'Re-include in standings' : 'Exclude from standings'}
+                      >
+                        {s.excluded_from_standings ? 'Excluded' : 'Exclude'}
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="points-legend">
             <h4>Points Rules</h4>

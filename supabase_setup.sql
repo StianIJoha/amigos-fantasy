@@ -64,6 +64,7 @@ create table gameweek_scores (
   user_id uuid references profiles(id) on delete cascade,
   gameweek_id uuid references gameweeks(id) on delete cascade,
   points integer default 0,
+  excluded_from_standings boolean not null default false,
   created_at timestamp with time zone default now(),
   unique(user_id, gameweek_id)
 );

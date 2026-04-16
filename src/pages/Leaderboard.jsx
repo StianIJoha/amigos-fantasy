@@ -83,7 +83,7 @@ export default function Leaderboard({ onViewTeam }) {
 
     // Build total standings
     const totals = (profiles || []).map(p => {
-      const userScores = (scores || []).filter(s => s.user_id === p.id)
+      const userScores = (scores || []).filter(s => s.user_id === p.id && !s.excluded_from_standings)
       const total = userScores.reduce((sum, s) => sum + s.points, 0)
       return { ...p, total_points: total }
     }).sort((a, b) => b.total_points - a.total_points)
