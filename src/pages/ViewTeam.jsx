@@ -53,7 +53,7 @@ export default function ViewTeam({ userId, displayName, onBack }) {
 
     if (!deadlinePassed) {
       // Show previous gameweek — deadline hasn't passed
-      const prevGw = (gwsData || []).find(g => g.id !== gwData.id)
+      const prevGw = (gwsData || []).find(g => g.number < gwData.number)
       if (prevGw) {
         setSelectedGw(prevGw)
         await loadSelectionsForGw(prevGw, `Showing ${prevGw.label} team — current team hidden until deadline passes`)
