@@ -291,6 +291,7 @@ export default function AdminStats() {
       {/* ── GAMEWEEKS TAB ── */}
       {adminTab === 'gameweeks' && (
         <>
+          <div className="gw-table-wrapper">
           <div className="gw-list">
             <div className="gw-list-header">
               <span className="gw-col-num">#</span>
@@ -338,6 +339,7 @@ export default function AdminStats() {
                 </span>
               </div>
             ))}
+          </div>
           </div>
 
           <div className="gw-create-form">
