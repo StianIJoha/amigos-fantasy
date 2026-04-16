@@ -65,13 +65,21 @@ export default function AdminStats() {
   async function saveStats() {
     if (!selectedGw) return
     setSaving(true)
+    setScoredMsg('')
     const rows = Object.values(stats).map(s => ({
-      ...s,
+      player_id: s.player_id,
       gameweek_id: selectedGw,
+      minutes_played: s.minutes_played,
+      goals: s.goals,
+      assists: s.assists,
+      clean_sheet: s.clean_sheet,
+      yellow_cards: s.yellow_cards,
+      red_cards: s.red_cards,
       points_calculated: calculatePlayerPoints(s, players.find(p => p.id === s.player_id)?.position)
     }))
     const { error } = await supabase.from('gameweek_stats').upsert(rows, { onConflict: 'gameweek_id,player_id' })
-    if (!error) { setSaved(true); setTimeout(() => setSaved(false), 2000) }
+    if (error) setScoredMsg(`Error saving: ${error.message}`)
+    else { setSaved(true); setTimeout(() => setSaved(false), 2000) }
     setSaving(false)
   }
 
