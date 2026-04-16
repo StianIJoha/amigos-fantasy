@@ -509,24 +509,6 @@ body {
   pointer-events: none;
 }
 
-.bench-reorder {
-  display: flex; gap: 0.2rem;
-}
-
-.bench-arrow {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--text-dim);
-  border-radius: 4px;
-  width: 22px; height: 22px;
-  font-size: 1rem; line-height: 1;
-  cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  padding: 0;
-  transition: color 0.15s, border-color 0.15s;
-}
-.bench-arrow:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
-.bench-arrow:disabled { opacity: 0.25; cursor: default; }
 
 /* ======================== LEADERBOARD ======================== */
 .section { margin-bottom: 2rem; }
@@ -803,8 +785,6 @@ body {
   .team-page .bench-strip { padding: 0.35rem 0.5rem 0.5rem; }
   .team-page .bench-label { margin-bottom: 0.3rem; font-size: 0.65rem; }
   .team-page .bench-row { gap: 0.75rem; }
-  .bench-arrow { width: 18px; height: 18px; font-size: 0.85rem; }
-  .bench-player-wrap { gap: 0.2rem; }
   .team-page .pitch-container { margin-bottom: 0.35rem; }
   .team-page .save-btn { margin-top: 0.35rem; padding: 0.6rem; font-size: 1rem; }
 

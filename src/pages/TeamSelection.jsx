@@ -195,14 +195,6 @@ export default function TeamSelection() {
     }
   }
 
-  function moveBenchPlayer(idx, direction) {
-    const swapIdx = idx + direction
-    if (swapIdx < 0 || swapIdx >= benchOrder.length) return
-    const newOrder = [...benchOrder]
-    ;[newOrder[idx], newOrder[swapIdx]] = [newOrder[swapIdx], newOrder[idx]]
-    setBenchOrder(newOrder)
-  }
-
   // ── Pitch view ─────────────────────────────────────────────────────────
   function handlePitchClick(playerId) {
     if (isHistorical || isLocked) return
@@ -244,6 +236,19 @@ export default function TeamSelection() {
       setStarters(newStarters)
       setBenchOrder(prev => [...prev.filter(id => id !== movingToStarters), movingToBench])
       if (captain === movingToBench) setCaptain(null)
+      setSelectedPlayer(null)
+      return
+    }
+
+    // Both on bench — swap bench priority order
+    if (!selIsStarter && !isStarter) {
+      const idxA = benchOrder.indexOf(selectedPlayer)
+      const idxB = benchOrder.indexOf(playerId)
+      if (idxA !== -1 && idxB !== -1) {
+        const newOrder = [...benchOrder]
+        ;[newOrder[idxA], newOrder[idxB]] = [newOrder[idxB], newOrder[idxA]]
+        setBenchOrder(newOrder)
+      }
       setSelectedPlayer(null)
       return
     }
@@ -451,28 +456,20 @@ export default function TeamSelection() {
               {displayBench.map((id, idx) => {
                 const player = players.find(p => p.id === id)
                 const isSelected = selectedPlayer === id
-                const isSwapTarget = !isHistorical && selectedPlayer && selIsStarter && selectedPlayer !== id
-                const canReorder = !isHistorical && !isLocked
+                const isSwapTarget = !isHistorical && selectedPlayer && selectedPlayer !== id
                 const wasSubbedIn = subbedIn.has(id)
                 return (
-                  <div key={id} className="bench-player-wrap">
-                    <div
-                      className={`pitch-player bench pos-${player?.position.toLowerCase()}${isSelected ? ' selected' : ''}${isSwapTarget ? ' swap-target' : ''}${wasSubbedIn ? ' subbed-in' : ''}`}
-                      onClick={() => handlePitchClick(id)}
-                    >
-                      <span className="bench-priority">{idx + 1}</span>
-                      {wasSubbedIn && <span className="sub-in-badge">↑</span>}
-                      <div className="pitch-player-shirt">{POS_NOR[player?.position]}</div>
-                      <div className="pitch-player-name">{shortName(player?.name)}</div>
-                      {isHistorical && playerPoints[id] !== undefined && (
-                        <div className="pitch-player-pts">{playerPoints[id]} pts</div>
-                      )}
-                    </div>
-                    {canReorder && (
-                      <div className="bench-reorder">
-                        <button className="bench-arrow" onClick={e => { e.stopPropagation(); moveBenchPlayer(idx, -1) }} disabled={idx === 0}>‹</button>
-                        <button className="bench-arrow" onClick={e => { e.stopPropagation(); moveBenchPlayer(idx, 1) }} disabled={idx === displayBench.length - 1}>›</button>
-                      </div>
+                  <div
+                    key={id}
+                    className={`pitch-player bench pos-${player?.position.toLowerCase()}${isSelected ? ' selected' : ''}${isSwapTarget ? ' swap-target' : ''}${wasSubbedIn ? ' subbed-in' : ''}`}
+                    onClick={() => handlePitchClick(id)}
+                  >
+                    <span className="bench-priority">{idx + 1}</span>
+                    {wasSubbedIn && <span className="sub-in-badge">↑</span>}
+                    <div className="pitch-player-shirt">{POS_NOR[player?.position]}</div>
+                    <div className="pitch-player-name">{shortName(player?.name)}</div>
+                    {isHistorical && playerPoints[id] !== undefined && (
+                      <div className="pitch-player-pts">{playerPoints[id]} pts</div>
                     )}
                   </div>
                 )
@@ -480,12 +477,10 @@ export default function TeamSelection() {
               {isHistorical && [...subbedOut].map(id => {
                 const player = players.find(p => p.id === id)
                 return (
-                  <div key={id} className="bench-player-wrap">
-                    <div className={`pitch-player bench pos-${player?.position.toLowerCase()} subbed-out`}>
-                      <span className="sub-out-badge">↓</span>
-                      <div className="pitch-player-shirt">{POS_NOR[player?.position]}</div>
-                      <div className="pitch-player-name">{shortName(player?.name)}</div>
-                    </div>
+                  <div key={id} className={`pitch-player bench pos-${player?.position.toLowerCase()} subbed-out`}>
+                    <span className="sub-out-badge">↓</span>
+                    <div className="pitch-player-shirt">{POS_NOR[player?.position]}</div>
+                    <div className="pitch-player-name">{shortName(player?.name)}</div>
                   </div>
                 )
               })}
