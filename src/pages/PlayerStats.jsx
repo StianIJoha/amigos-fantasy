@@ -47,18 +47,23 @@ export default function PlayerStats() {
 
   if (loading) return <div className="page"><p>Loading...</p></div>
 
-  const byPoints      = [...aggregated].filter(p => p.points > 0).sort((a, b) => b.points - a.points)
-  const byGoals       = [...aggregated].filter(p => p.goals > 0).sort((a, b) => b.goals - a.goals)
-  const byAssists     = [...aggregated].filter(p => p.assists > 0).sort((a, b) => b.assists - a.assists)
-  const byCleanSheets = [...aggregated].filter(p => p.clean_sheets > 0 && p.position === 'GK').sort((a, b) => b.clean_sheets - a.clean_sheets)
-  const byMinutes     = [...aggregated].filter(p => p.minutes > 0).sort((a, b) => b.minutes - a.minutes)
+  const byPoints        = [...aggregated].filter(p => p.points > 0).sort((a, b) => b.points - a.points)
+  const byGoals         = [...aggregated].filter(p => p.goals > 0).sort((a, b) => b.goals - a.goals)
+  const byAssists       = [...aggregated].filter(p => p.assists > 0).sort((a, b) => b.assists - a.assists)
+  const byGoalsAssists  = [...aggregated]
+    .map(p => ({ ...p, goals_assists: p.goals + p.assists }))
+    .filter(p => p.goals_assists > 0)
+    .sort((a, b) => b.goals_assists - a.goals_assists)
+  const byCleanSheets   = [...aggregated].filter(p => p.clean_sheets > 0 && p.position === 'GK').sort((a, b) => b.clean_sheets - a.clean_sheets)
+  const byMinutes       = [...aggregated].filter(p => p.minutes > 0).sort((a, b) => b.minutes - a.minutes)
 
   const categories = [
-    { title: 'Top Points',     data: byPoints,      key: 'points',       unit: 'pt' },
-    { title: 'Top Scorers',    data: byGoals,       key: 'goals',        unit: 'goal' },
-    { title: 'Top Assisters',  data: byAssists,     key: 'assists',      unit: 'assist' },
-    { title: 'Clean Sheets',   data: byCleanSheets, key: 'clean_sheets', unit: 'CS' },
-    { title: 'Minutes Played', data: byMinutes,     key: 'minutes',      unit: 'min' },
+    { title: 'Top Points',        data: byPoints,       key: 'points',        unit: 'pt' },
+    { title: 'Top Scorers',       data: byGoals,        key: 'goals',         unit: 'goal' },
+    { title: 'Top Assisters',     data: byAssists,      key: 'assists',       unit: 'assist' },
+    { title: 'Goals + Assists',   data: byGoalsAssists, key: 'goals_assists', unit: 'G+A' },
+    { title: 'Clean Sheets',      data: byCleanSheets,  key: 'clean_sheets',  unit: 'CS' },
+    { title: 'Minutes Played',    data: byMinutes,      key: 'minutes',       unit: 'min' },
   ]
 
   return (
