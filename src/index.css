@@ -438,11 +438,23 @@ body {
 }
 .section-title.collapsible {
   display: flex; align-items: center; justify-content: space-between;
-  width: 100%; background: none; border: none; padding: 0;
-  cursor: pointer; text-align: left;
+  width: 100%; cursor: pointer; text-align: left;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 0.85rem 1.2rem;
+  transition: all 0.15s; color: var(--text-dim);
 }
-.section-title.collapsible:hover { color: var(--text); }
-.collapse-arrow { font-size: 0.75rem; margin-left: 0.5rem; }
+.section-title.collapsible:hover { border-color: var(--green); color: var(--text); }
+.section-title.collapsible.is-open {
+  border-color: var(--green); color: var(--green);
+  background: var(--green-glow); border-radius: 8px 8px 0 0;
+  margin-bottom: 0;
+}
+.section-title.collapsible.is-open + .board,
+.section-title.collapsible.is-open + .empty-state {
+  border: 1px solid var(--green); border-top: none;
+  border-radius: 0 0 8px 8px; padding: 0.5rem;
+}
+.collapse-arrow { font-size: 0.75rem; opacity: 0.6; }
 .board { display: flex; flex-direction: column; gap: 0.4rem; }
 .board-row {
   display: flex; align-items: center; gap: 1rem;

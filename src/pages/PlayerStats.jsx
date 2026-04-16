@@ -71,9 +71,9 @@ export default function PlayerStats() {
 
       <div className="stats-categories">
         {categories.map(cat => (
-          <div key={cat.title} className="section">
+          <div key={cat.title} className="section" style={{ marginBottom: open[cat.title] ? '1.5rem' : '0.5rem' }}>
             <button
-              className="section-title collapsible"
+              className={`section-title collapsible${open[cat.title] ? ' is-open' : ''}`}
               onClick={() => setOpen(o => ({ ...o, [cat.title]: !o[cat.title] }))}
             >
               {cat.title}
