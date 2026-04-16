@@ -4,6 +4,7 @@ import { useAuth } from '../components/AuthContext'
 
 const POSITIONS = ['GK', 'DEF', 'MID', 'FWD']
 const POSITION_LABELS = { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', FWD: 'Forward' }
+const POS_NOR = { GK: 'KEE', DEF: 'FOR', MID: 'MID', FWD: 'ANG' }
 
 export default function TeamSelection() {
   const { user } = useAuth()
@@ -245,7 +246,7 @@ export default function TeamSelection() {
                         onClick={() => handlePitchClick(player.id)}
                       >
                         {captain === player.id && <span className="captain-badge">C</span>}
-                        <div className="pitch-player-shirt" />
+                        <div className="pitch-player-shirt">{POS_NOR[player.position]}</div>
                         <div className="pitch-player-name">{player.name.split(' ').slice(-1)[0]}</div>
                         <button
                           className={`captain-toggle${captain === player.id ? ' active' : ''}`}
@@ -272,7 +273,7 @@ export default function TeamSelection() {
                     className={`pitch-player bench pos-${player?.position.toLowerCase()}${isSelected ? ' selected' : ''}${isSwapTarget ? ' swap-target' : ''}`}
                     onClick={() => handlePitchClick(id)}
                   >
-                    <div className="pitch-player-shirt" />
+                    <div className="pitch-player-shirt">{POS_NOR[player?.position]}</div>
                     <div className="pitch-player-name">{player?.name.split(' ').slice(-1)[0]}</div>
                   </div>
                 )
