@@ -14,6 +14,7 @@ export default function AdminStats() {
   const [stats, setStats] = useState({})
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const [scoring, setScoring] = useState(false)
   const [scoredMsg, setScoredMsg] = useState('')
 
@@ -78,8 +79,8 @@ export default function AdminStats() {
       points_calculated: calculatePlayerPoints(s, players.find(p => p.id === s.player_id)?.position)
     }))
     const { error } = await supabase.from('gameweek_stats').upsert(rows, { onConflict: 'gameweek_id,player_id' })
-    if (error) setScoredMsg(`Error saving: ${error.message}`)
-    else { setSaved(true); setTimeout(() => setSaved(false), 2000) }
+    if (error) setSaveError(error.message)
+    else { setSaveError(''); setSaved(true); setTimeout(() => setSaved(false), 2000) }
     setSaving(false)
   }
 
@@ -257,6 +258,7 @@ export default function AdminStats() {
             </table>
           </div>
 
+          {saveError && <div className="form-error save-error">{saveError}</div>}
           <div className="admin-actions">
             <button className={`save-btn ${saved ? 'saved' : ''}`} onClick={saveStats} disabled={saving}>
               {saving ? 'Saving...' : saved ? '✓ Stats Saved!' : 'Save Stats'}
