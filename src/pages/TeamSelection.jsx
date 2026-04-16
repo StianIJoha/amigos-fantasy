@@ -30,6 +30,7 @@ export default function TeamSelection() {
   const [selectedPlayer, setSelectedPlayer] = useState(null)
   const [carriedOver, setCarriedOver] = useState(null)
   const [noTeam, setNoTeam] = useState(false)
+  const [playerPoints, setPlayerPoints] = useState({})
 
   const isHistorical = selectedGw && activeGw && selectedGw.id !== activeGw.id
   const showTeamView = squad.length === 8 && !editMode
@@ -93,14 +94,20 @@ export default function TeamSelection() {
     setStarters([])
     setCaptain(null)
     setMyScore(null)
+    setPlayerPoints({})
 
-    const { data: selData } = await supabase
-      .from('selections')
-      .select('*')
-      .eq('user_id', uid)
-      .eq('gameweek_id', gw.id)
+    const [{ data: selData }, { data: statsData }] = await Promise.all([
+      supabase.from('selections').select('*').eq('user_id', uid).eq('gameweek_id', gw.id),
+      supabase.from('gameweek_stats').select('player_id, points_calculated').eq('gameweek_id', gw.id),
+    ])
 
     const isActive = activeGw ? gw.id === activeGw.id : false
+
+    if (statsData?.length) {
+      const pts = {}
+      statsData.forEach(s => { pts[s.player_id] = s.points_calculated || 0 })
+      setPlayerPoints(pts)
+    }
 
     if (selData?.length) {
       setSquad(selData.map(s => s.player_id))
@@ -352,6 +359,9 @@ export default function TeamSelection() {
                         {captain === player.id && <span className="captain-badge">C</span>}
                         <div className="pitch-player-shirt">{POS_NOR[player.position]}</div>
                         <div className="pitch-player-name">{shortName(player.name)}</div>
+                        {isHistorical && playerPoints[player.id] !== undefined && (
+                          <div className="pitch-player-pts">{playerPoints[player.id]} pts</div>
+                        )}
                         {!isHistorical && (
                           <button
                             className={`captain-toggle${captain === player.id ? ' active' : ''}`}
@@ -381,6 +391,9 @@ export default function TeamSelection() {
                   >
                     <div className="pitch-player-shirt">{POS_NOR[player?.position]}</div>
                     <div className="pitch-player-name">{shortName(player?.name)}</div>
+                    {isHistorical && playerPoints[id] !== undefined && (
+                      <div className="pitch-player-pts">{playerPoints[id]} pts</div>
+                    )}
                   </div>
                 )
               })}

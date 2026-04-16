@@ -20,6 +20,7 @@ export default function ViewTeam({ userId, displayName, onBack }) {
   const [captain, setCaptain] = useState(null)
   const [notice, setNotice] = useState('')
   const [score, setScore] = useState(null)
+  const [playerPoints, setPlayerPoints] = useState({})
   const [loading, setLoading] = useState(true)
   const [noTeam, setNoTeam] = useState(false)
 
@@ -74,12 +75,13 @@ export default function ViewTeam({ userId, displayName, onBack }) {
     setBench([])
     setCaptain(null)
     setScore(null)
+    setPlayerPoints({})
 
-    const { data: selData } = await supabase
-      .from('selections')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('gameweek_id', gw.id)
+    const [{ data: selData }, { data: statsData }, { data: scoreData }] = await Promise.all([
+      supabase.from('selections').select('*').eq('user_id', userId).eq('gameweek_id', gw.id),
+      supabase.from('gameweek_stats').select('player_id, points_calculated').eq('gameweek_id', gw.id),
+      supabase.from('gameweek_scores').select('points').eq('user_id', userId).eq('gameweek_id', gw.id).single(),
+    ])
 
     if (!selData?.length) {
       setNoTeam(true)
@@ -90,12 +92,12 @@ export default function ViewTeam({ userId, displayName, onBack }) {
     setBench(selData.filter(s => !s.is_starter).map(s => s.player_id))
     setCaptain(selData.find(s => s.is_captain)?.player_id || null)
 
-    const { data: scoreData } = await supabase
-      .from('gameweek_scores')
-      .select('points')
-      .eq('user_id', userId)
-      .eq('gameweek_id', gw.id)
-      .single()
+    if (statsData?.length) {
+      const pts = {}
+      statsData.forEach(s => { pts[s.player_id] = s.points_calculated || 0 })
+      setPlayerPoints(pts)
+    }
+
     if (scoreData) setScore(scoreData.points)
   }
 
@@ -173,6 +175,9 @@ export default function ViewTeam({ userId, displayName, onBack }) {
                       {captain === player.id && <span className="captain-badge">C</span>}
                       <div className="pitch-player-shirt">{POS_NOR[player.position]}</div>
                       <div className="pitch-player-name">{shortName(player.name)}</div>
+                      {playerPoints[player.id] !== undefined && (
+                        <div className="pitch-player-pts">{playerPoints[player.id]} pts</div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -192,6 +197,9 @@ export default function ViewTeam({ userId, displayName, onBack }) {
                   >
                     <div className="pitch-player-shirt">{POS_NOR[player?.position]}</div>
                     <div className="pitch-player-name">{shortName(player?.name)}</div>
+                    {playerPoints[id] !== undefined && (
+                      <div className="pitch-player-pts">{playerPoints[id]} pts</div>
+                    )}
                   </div>
                 )
               })}
