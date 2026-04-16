@@ -6,6 +6,13 @@ const POSITIONS = ['GK', 'DEF', 'MID', 'FWD']
 const POSITION_LABELS = { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', FWD: 'Forward' }
 const POS_NOR = { GK: 'KEE', DEF: 'FOR', MID: 'MID', FWD: 'ANG' }
 
+function shortName(name) {
+  if (!name) return ''
+  const parts = name.split(' ')
+  if (parts.length === 1) return name
+  return `${parts[0][0]}. ${parts[parts.length - 1]}`
+}
+
 export default function TeamSelection() {
   const { user } = useAuth()
   const [players, setPlayers] = useState([])
@@ -247,7 +254,7 @@ export default function TeamSelection() {
                       >
                         {captain === player.id && <span className="captain-badge">C</span>}
                         <div className="pitch-player-shirt">{POS_NOR[player.position]}</div>
-                        <div className="pitch-player-name">{player.name.split(' ').slice(-1)[0]}</div>
+                        <div className="pitch-player-name">{shortName(player.name)}</div>
                         <button
                           className={`captain-toggle${captain === player.id ? ' active' : ''}`}
                           onClick={e => toggleCaptain(e, player.id)}
@@ -274,7 +281,7 @@ export default function TeamSelection() {
                     onClick={() => handlePitchClick(id)}
                   >
                     <div className="pitch-player-shirt">{POS_NOR[player?.position]}</div>
-                    <div className="pitch-player-name">{player?.name.split(' ').slice(-1)[0]}</div>
+                    <div className="pitch-player-name">{shortName(player?.name)}</div>
                   </div>
                 )
               })}
