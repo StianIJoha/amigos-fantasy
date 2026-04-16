@@ -33,7 +33,8 @@ export default function TeamSelection() {
   const [playerPoints, setPlayerPoints] = useState({})
 
   const isHistorical = selectedGw && activeGw && selectedGw.id !== activeGw.id
-  const showTeamView = squad.length === 8 && !editMode
+  const isLocked = !isHistorical && activeGw?.deadline && new Date() >= new Date(activeGw.deadline)
+  const showTeamView = squad.length === 8 && (!editMode || isLocked)
 
   const [countdown, setCountdown] = useState('')
 
@@ -179,7 +180,7 @@ export default function TeamSelection() {
 
   // ── Pitch view ─────────────────────────────────────────────────────────
   function handlePitchClick(playerId) {
-    if (isHistorical) return
+    if (isHistorical || isLocked) return
     setError('')
     const isStarter = starters.includes(playerId)
 
@@ -225,7 +226,7 @@ export default function TeamSelection() {
 
   function toggleCaptain(e, playerId) {
     e.stopPropagation()
-    if (isHistorical) return
+    if (isHistorical || isLocked) return
     if (!starters.includes(playerId)) return
     setCaptain(captain === playerId ? null : playerId)
   }
@@ -322,7 +323,7 @@ export default function TeamSelection() {
                 <span className="score-label">pts</span>
               </div>
             )}
-            {!isHistorical && (
+            {!isHistorical && !isLocked && (
               <button className="secondary-btn" onClick={() => { setEditMode(true); setSelectedPlayer(null) }}>
                 Edit Squad
               </button>
@@ -331,6 +332,12 @@ export default function TeamSelection() {
         </div>
 
         <GwNavigator />
+
+        {isLocked && (
+          <div className="deadline-passed-banner">
+            Deadline has passed — team is locked
+          </div>
+        )}
 
         {carriedOver && (
           <div className="carryover-banner">
@@ -404,7 +411,7 @@ export default function TeamSelection() {
         </div>
 
         {error && <div className="form-error save-error">{error}</div>}
-        {!isHistorical && (
+        {!isHistorical && !isLocked && (
           <button
             className={`save-btn${saved ? ' saved' : ''}`}
             onClick={saveSelection}

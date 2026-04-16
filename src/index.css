@@ -274,6 +274,12 @@ body {
   color: var(--text); min-width: 7rem; text-align: center;
 }
 
+.deadline-passed-banner {
+  background: rgba(204,17,34,0.08); border: 1px solid var(--red);
+  border-radius: 6px; padding: 0.6rem 0.9rem; margin-bottom: 1rem;
+  color: var(--red); font-size: 0.9rem; font-weight: 500; text-align: center;
+}
+
 .carryover-banner {
   background: var(--green-glow); border: 1px solid var(--green);
   border-radius: 6px; padding: 0.6rem 0.9rem; margin-bottom: 1rem;
