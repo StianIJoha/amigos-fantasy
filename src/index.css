@@ -544,6 +544,16 @@ body {
 .set-active-btn:hover { border-color: var(--green); color: var(--green); }
 .set-active-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
+.gw-actions { display: flex; gap: 0.4rem; align-items: center; }
+.delete-gw-btn {
+  background: none; border: 1px solid rgba(255,68,68,0.4);
+  color: var(--red); font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.8rem; font-weight: 700; letter-spacing: 0.05em;
+  text-transform: uppercase; border-radius: 4px; padding: 0.25rem 0.7rem;
+  cursor: pointer; transition: all 0.15s;
+}
+.delete-gw-btn:hover { background: rgba(255,68,68,0.1); border-color: var(--red); }
+
 .gw-create-form {
   background: var(--surface); border: 1px solid var(--border);
   border-radius: 8px; padding: 1.25rem; margin-top: 1rem;

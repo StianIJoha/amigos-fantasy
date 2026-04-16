@@ -159,6 +159,12 @@ export default function AdminStats() {
     setSettingActive(null)
   }
 
+  async function deleteGameweek(gwId) {
+    if (!confirm('Delete this gameweek? This will also delete all stats and scores for it.')) return
+    await supabase.from('gameweeks').delete().eq('id', gwId)
+    setGameweeks(prev => prev.filter(g => g.id !== gwId))
+  }
+
   async function updateDeadline(gwId, deadline) {
     await supabase.from('gameweeks').update({ deadline: deadline || null }).eq('id', gwId)
     setGameweeks(prev => prev.map(g => g.id === gwId ? { ...g, deadline } : g))
@@ -305,7 +311,7 @@ export default function AdminStats() {
                         : <span className="inactive-badge">—</span>
                       }
                     </td>
-                    <td>
+                    <td className="gw-actions">
                       {!gw.is_active && (
                         <button
                           className="set-active-btn"
@@ -313,6 +319,14 @@ export default function AdminStats() {
                           disabled={settingActive === gw.id}
                         >
                           {settingActive === gw.id ? '...' : 'Set Active'}
+                        </button>
+                      )}
+                      {!gw.is_active && (
+                        <button
+                          className="delete-gw-btn"
+                          onClick={() => deleteGameweek(gw.id)}
+                        >
+                          Delete
                         </button>
                       )}
                     </td>
