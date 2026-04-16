@@ -529,7 +529,7 @@ body {
 
 .gw-table-wrapper { overflow-x: auto; margin-bottom: 1.5rem; }
 
-.gw-list { min-width: 560px; margin-bottom: 1.5rem; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.gw-list { min-width: 620px; margin-bottom: 1.5rem; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 
 .gw-list-header, .gw-list-row {
   display: flex; align-items: center;
@@ -556,7 +556,7 @@ body {
   display: flex; align-items: center;
 }
 .gw-col-num      { width: 32px;  flex-shrink: 0; }
-.gw-col-label    { flex: 1; }
+.gw-col-label    { flex: 1; min-width: 130px; white-space: nowrap; }
 .gw-col-deadline { width: 200px; flex-shrink: 0; }
 .gw-col-status   { width: 80px;  flex-shrink: 0; }
 .gw-col-actions  { width: 160px; flex-shrink: 0; gap: 0.4rem; }
