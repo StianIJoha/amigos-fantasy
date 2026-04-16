@@ -49,7 +49,7 @@ export default function PlayerStats() {
   const byPoints      = [...aggregated].filter(p => p.points > 0).sort((a, b) => b.points - a.points)
   const byGoals       = [...aggregated].filter(p => p.goals > 0).sort((a, b) => b.goals - a.goals)
   const byAssists     = [...aggregated].filter(p => p.assists > 0).sort((a, b) => b.assists - a.assists)
-  const byCleanSheets = [...aggregated].filter(p => p.clean_sheets > 0 && ['GK','DEF'].includes(p.position)).sort((a, b) => b.clean_sheets - a.clean_sheets)
+  const byCleanSheets = [...aggregated].filter(p => p.clean_sheets > 0 && p.position === 'GK').sort((a, b) => b.clean_sheets - a.clean_sheets)
   const byMinutes     = [...aggregated].filter(p => p.minutes > 0).sort((a, b) => b.minutes - a.minutes)
 
   const categories = [
