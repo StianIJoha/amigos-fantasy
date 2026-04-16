@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../components/AuthContext'
 
-export default function Leaderboard() {
+export default function Leaderboard({ onViewTeam }) {
   const { user } = useAuth()
   const [standings, setStandings] = useState([])
   const [gameweeks, setGameweeks] = useState([])
@@ -66,7 +66,11 @@ export default function Leaderboard() {
           <h3 className="section-title">This Gameweek</h3>
           <div className="board">
             {gwScores.map((entry, i) => (
-              <div key={entry.id} className={`board-row ${entry.user_id === user?.id ? 'my-row' : ''}`}>
+              <div
+                key={entry.id}
+                className={`board-row clickable ${entry.user_id === user?.id ? 'my-row' : ''}`}
+                onClick={() => onViewTeam(entry.user_id, entry.display_name)}
+              >
                 <span className="rank">{i < 3 ? medals[i] : `#${i + 1}`}</span>
                 <span className="board-name">{entry.display_name}</span>
                 <span className="board-pts">{entry.points} pts</span>
@@ -80,7 +84,11 @@ export default function Leaderboard() {
         <h3 className="section-title">Overall Standings</h3>
         <div className="board">
           {standings.map((entry, i) => (
-            <div key={entry.id} className={`board-row ${entry.id === user?.id ? 'my-row' : ''}`}>
+            <div
+              key={entry.id}
+              className={`board-row clickable ${entry.id === user?.id ? 'my-row' : ''}`}
+              onClick={() => onViewTeam(entry.id, entry.display_name)}
+            >
               <span className="rank">{i < 3 ? medals[i] : `#${i + 1}`}</span>
               <span className="board-name">{entry.display_name}</span>
               <span className="board-pts">{entry.total_points} pts</span>

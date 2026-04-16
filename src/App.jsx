@@ -5,11 +5,26 @@ import TeamSelection from './pages/TeamSelection'
 import Leaderboard from './pages/Leaderboard'
 import AdminStats from './pages/AdminStats'
 import PlayerStats from './pages/PlayerStats'
+import ViewTeam from './pages/ViewTeam'
 import Nav from './components/Nav'
 
 function AppInner() {
   const { user, profile, loading } = useAuth()
   const [page, setPage] = useState('team')
+  const [viewingUser, setViewingUser] = useState(null) // { id, name }
+
+  function handleViewTeam(userId, displayName) {
+    setViewingUser({ id: userId, name: displayName })
+  }
+
+  function handleBack() {
+    setViewingUser(null)
+  }
+
+  function handleSetPage(newPage) {
+    setViewingUser(null)
+    setPage(newPage)
+  }
 
   if (loading) return (
     <div className="loading-screen">
@@ -24,12 +39,18 @@ function AppInner() {
 
   return (
     <div className="app">
-      <Nav page={page} setPage={setPage} profile={profile} />
+      <Nav page={page} setPage={handleSetPage} profile={profile} />
       <main className="main-content">
-        {page === 'team' && <TeamSelection />}
-        {page === 'leaderboard' && <Leaderboard />}
-        {page === 'stats' && <PlayerStats />}
-        {page === 'admin' && profile?.is_admin && <AdminStats />}
+        {viewingUser ? (
+          <ViewTeam userId={viewingUser.id} displayName={viewingUser.name} onBack={handleBack} />
+        ) : (
+          <>
+            {page === 'team' && <TeamSelection />}
+            {page === 'leaderboard' && <Leaderboard onViewTeam={handleViewTeam} />}
+            {page === 'stats' && <PlayerStats />}
+            {page === 'admin' && profile?.is_admin && <AdminStats />}
+          </>
+        )}
       </main>
     </div>
   )

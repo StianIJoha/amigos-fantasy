@@ -426,6 +426,8 @@ body {
   transition: all 0.15s;
 }
 .board-row.my-row { border-color: var(--green); background: var(--green-glow); }
+.board-row.clickable { cursor: pointer; }
+.board-row.clickable:hover { border-color: var(--blue); background: var(--blue-glow); }
 .rank {
   font-family: 'Barlow Condensed', sans-serif;
   font-size: 1.1rem; font-weight: 800; min-width: 2.5rem;
