@@ -167,8 +167,10 @@ export default function AdminStats() {
       } else {
         // Normal scoring: starters only, with auto-sub fallback
         const subbedIn = new Set()
+        const effectivePositions = starterSels.map(sel => sel.players.position)
 
-        for (const sel of starterSels) {
+        for (let i = 0; i < starterSels.length; i++) {
+          const sel = starterSels[i]
           const playerStats = statsData?.find(s => s.player_id === sel.player_id)
           const minutesPlayed = playerStats?.minutes_played ?? null
 
@@ -177,8 +179,12 @@ export default function AdminStats() {
               if (subbedIn.has(benchSel.player_id)) continue
               const benchStats = statsData?.find(s => s.player_id === benchSel.player_id)
               if (!benchStats || benchStats.minutes_played === 0) continue
-              if (sel.players.position === 'GK' && benchSel.players.position !== 'GK') continue
-              if (sel.players.position !== 'GK' && benchSel.players.position === 'GK') continue
+              if ((sel.players.position === 'GK') !== (benchSel.players.position === 'GK')) continue
+              if (benchSel.players.position !== 'GK') {
+                const posCount = effectivePositions.filter((pos, idx) => idx !== i && pos === benchSel.players.position).length
+                if (posCount >= 2) continue
+              }
+              effectivePositions[i] = benchSel.players.position
               total += calculatePlayerPoints(benchStats, benchSel.players.position, goalsAgainst)
               subbedIn.add(benchSel.player_id)
               break
