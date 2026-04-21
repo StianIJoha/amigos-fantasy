@@ -17,7 +17,7 @@ export default function ViewTeam({ userId, displayName, onBack }) {
   const [selectedGw, setSelectedGw] = useState(null)
   const [starters, setStarters] = useState([])
   const [bench, setBench] = useState([])
-  const [captain, setCaptain] = useState(null)
+  const [captains, setCaptains] = useState([])
   const [notice, setNotice] = useState('')
   const [score, setScore] = useState(null)
   const [playerPoints, setPlayerPoints] = useState({})
@@ -77,7 +77,7 @@ export default function ViewTeam({ userId, displayName, onBack }) {
     setNotice(noticeText)
     setStarters([])
     setBench([])
-    setCaptain(null)
+    setCaptains([])
     setScore(null)
     setPlayerPoints({})
     setPlayerMinutes({})
@@ -96,7 +96,7 @@ export default function ViewTeam({ userId, displayName, onBack }) {
     setStarters(selData.filter(s => s.is_starter).map(s => s.player_id))
     const benchSorted = selData.filter(s => !s.is_starter).sort((a, b) => (a.bench_order || 99) - (b.bench_order || 99))
     setBench(benchSorted.map(s => s.player_id))
-    setCaptain(selData.find(s => s.is_captain)?.player_id || null)
+    setCaptains(selData.filter(s => s.is_captain).map(s => s.player_id))
 
     if (statsData?.length) {
       const pts = {}
@@ -196,7 +196,9 @@ export default function ViewTeam({ userId, displayName, onBack }) {
 
       {chipUsedInSelectedGw && (
         <div className="chip-used-banner">
-          {chipUsedInSelectedGw.chip_name === 'triple_captain' ? 'Triple Captain' : chipUsedInSelectedGw.chip_name} used this gameweek
+          {chipUsedInSelectedGw.chip_name === 'triple_captain' ? 'Triple Captain'
+            : chipUsedInSelectedGw.chip_name === 'double_captain' ? 'Double Captain'
+            : chipUsedInSelectedGw.chip_name} used this gameweek
         </div>
       )}
 
@@ -219,15 +221,15 @@ export default function ViewTeam({ userId, displayName, onBack }) {
                     return (
                       <div
                         key={player.id}
-                        className={`pitch-player pos-${pos.toLowerCase()}${captain === player.id ? ' is-captain' : ''}`}
+                        className={`pitch-player pos-${pos.toLowerCase()}${captains.includes(player.id) ? ' is-captain' : ''}`}
                       >
-                        {captain === player.id && <span className="captain-badge">C</span>}
+                        {captains.includes(player.id) && <span className="captain-badge">C</span>}
                         {wasSubbedIn && <span className="sub-in-badge">↑</span>}
                         <div className="pitch-player-shirt">{POS_NOR[player.position]}</div>
                         <div className="pitch-player-name">{shortName(player.name)}</div>
                         {playerPoints[player.id] !== undefined && (
                           <div className="pitch-player-pts">
-                            {captain === player.id ? playerPoints[player.id] * captainMultiplier : playerPoints[player.id]} pts
+                            {captains.includes(player.id) ? playerPoints[player.id] * captainMultiplier : playerPoints[player.id]} pts
                           </div>
                         )}
                       </div>

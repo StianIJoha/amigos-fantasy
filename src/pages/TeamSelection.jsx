@@ -21,7 +21,7 @@ export default function TeamSelection() {
   const [selectedGw, setSelectedGw] = useState(null)
   const [squad, setSquad] = useState([])
   const [starters, setStarters] = useState([])
-  const [captain, setCaptain] = useState(null)
+  const [captains, setCaptains] = useState([])
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -38,8 +38,12 @@ export default function TeamSelection() {
 
   const isHistorical = selectedGw && activeGw && selectedGw.id !== activeGw.id
   const tcChip = userChips.find(c => c.chip_name === 'triple_captain') ?? null
+  const dcChip = userChips.find(c => c.chip_name === 'double_captain') ?? null
   const tripleCapActive = tcChip?.gameweek_id === activeGw?.id
   const tcUsedElsewhere = !!tcChip && !tripleCapActive
+  const dcActive = dcChip?.gameweek_id === activeGw?.id
+  const dcUsedElsewhere = !!dcChip && !dcActive
+  const maxCaptains = dcActive ? 2 : 1
   const captainMultiplier = tcChip?.gameweek_id === selectedGw?.id ? 3 : 2
   const chipUsedInSelectedGw = userChips.find(c => c.gameweek_id === selectedGw?.id) ?? null
   const isLocked = !isHistorical && activeGw?.deadline && new Date() >= new Date(activeGw.deadline)
@@ -125,7 +129,7 @@ export default function TeamSelection() {
     setCarriedOver(null)
     setSquad([])
     setStarters([])
-    setCaptain(null)
+    setCaptains([])
     setMyScore(null)
     setPlayerPoints({})
     setPlayerMinutes({})
@@ -152,7 +156,7 @@ export default function TeamSelection() {
     if (selData?.length) {
       setSquad(selData.map(s => s.player_id))
       setStarters(selData.filter(s => s.is_starter).map(s => s.player_id))
-      setCaptain(selData.find(s => s.is_captain)?.player_id || null)
+      setCaptains(selData.filter(s => s.is_captain).map(s => s.player_id))
       const benchSels = selData.filter(s => !s.is_starter).sort((a, b) => (a.bench_order || 99) - (b.bench_order || 99))
       setBenchOrder(benchSels.map(s => s.player_id))
     } else if (isActive) {
@@ -168,7 +172,7 @@ export default function TeamSelection() {
         if (prevSels?.length) {
           setSquad(prevSels.map(s => s.player_id))
           setStarters(prevSels.filter(s => s.is_starter).map(s => s.player_id))
-          setCaptain(prevSels.find(s => s.is_captain)?.player_id || null)
+          setCaptains(prevSels.filter(s => s.is_captain).map(s => s.player_id).slice(0, 1))
           const benchSels = prevSels.filter(s => !s.is_starter).sort((a, b) => (a.bench_order || 99) - (b.bench_order || 99))
           setBenchOrder(benchSels.map(s => s.player_id))
           setCarriedOver(prevGw.label)
@@ -204,7 +208,7 @@ export default function TeamSelection() {
       setSquad(squad.filter(id => id !== playerId))
       setStarters(starters.filter(id => id !== playerId))
       setBenchOrder(prev => prev.filter(id => id !== playerId))
-      if (captain === playerId) setCaptain(null)
+      setCaptains(prev => prev.filter(id => id !== playerId))
     } else {
       if (squad.length >= 8) return
       setSquad([...squad, playerId])
@@ -217,7 +221,7 @@ export default function TeamSelection() {
     if (starters.includes(playerId)) {
       setStarters(starters.filter(id => id !== playerId))
       setBenchOrder(prev => [...prev, playerId])
-      if (captain === playerId) setCaptain(null)
+      setCaptains(prev => prev.filter(id => id !== playerId))
     } else {
       if (starters.length >= 5) return
       setStarters([...starters, playerId])
@@ -265,7 +269,7 @@ export default function TeamSelection() {
       setError('')
       setStarters(newStarters)
       setBenchOrder(prev => [...prev.filter(id => id !== movingToStarters), movingToBench])
-      if (captain === movingToBench) setCaptain(null)
+      setCaptains(prev => prev.filter(id => id !== movingToBench))
       setSelectedPlayer(null)
       return
     }
@@ -290,7 +294,11 @@ export default function TeamSelection() {
     e.stopPropagation()
     if (isHistorical || isLocked) return
     if (!starters.includes(playerId)) return
-    setCaptain(captain === playerId ? null : playerId)
+    if (captains.includes(playerId)) {
+      setCaptains(captains.filter(id => id !== playerId))
+    } else if (captains.length < maxCaptains) {
+      setCaptains([...captains, playerId])
+    }
   }
 
   async function toggleTripleCaptain() {
@@ -308,11 +316,28 @@ export default function TeamSelection() {
     }
   }
 
+  async function toggleDoubleCaptain() {
+    if (!activeGw || isLocked || dcUsedElsewhere) return
+    const otherChipThisGw = userChips.find(c => c.gameweek_id === activeGw.id && c.chip_name !== 'double_captain')
+    if (otherChipThisGw) return
+    if (dcActive) {
+      await supabase.from('user_chips').delete().eq('user_id', user.id).eq('chip_name', 'double_captain')
+      setUserChips(prev => prev.filter(c => c.chip_name !== 'double_captain'))
+      setCaptains(prev => prev.slice(0, 1))
+    } else {
+      const { data } = await supabase.from('user_chips')
+        .insert({ user_id: user.id, chip_name: 'double_captain', gameweek_id: activeGw.id })
+        .select().single()
+      if (data) setUserChips(prev => [...prev, data])
+    }
+  }
+
   // ── Save ───────────────────────────────────────────────────────────────
   function validateSelection() {
     if (squad.length !== 8) return 'Select exactly 8 players for your squad'
     if (starters.length !== 5) return 'Select exactly 5 starters'
-    if (!captain) return 'Select a captain'
+    if (captains.length === 0) return 'Select a captain'
+    if (dcActive && captains.length < 2) return 'Select 2 captains for Double Captain chip'
     const starterPlayers = players.filter(p => starters.includes(p.id))
     for (const pos of ['DEF', 'MID', 'FWD']) {
       if (starterPlayers.filter(p => p.position === pos).length > 2)
@@ -337,7 +362,7 @@ export default function TeamSelection() {
       gameweek_id: activeGw.id,
       player_id: playerId,
       is_starter: starters.includes(playerId),
-      is_captain: captain === playerId,
+      is_captain: captains.includes(playerId),
       bench_order: starters.includes(playerId) ? null : benchOrder.indexOf(playerId) + 1,
     }))
 
@@ -428,6 +453,7 @@ export default function TeamSelection() {
               <span>Rødt kort</span><span>-2</span>
               <span>Kaptein</span><span>×2</span>
               <span>Triple Captain (chip)</span><span>×3</span>
+              <span>Double Captain (chip)</span><span>2× ×2</span>
             </div>
           </div>
         )}
@@ -451,6 +477,19 @@ export default function TeamSelection() {
           </div>
           <span className={`chip-badge${tripleCapActive ? ' active' : ''}${tcUsedElsewhere ? ' used' : ''}`}>
             {tcUsedElsewhere ? 'Used' : tripleCapActive ? 'Active' : 'Available'}
+          </span>
+        </div>
+        <div
+          className={`chip-card${dcActive ? ' chip-active' : ''}${dcUsedElsewhere ? ' chip-used' : ''}`}
+          onClick={!isLocked && !dcUsedElsewhere ? toggleDoubleCaptain : undefined}
+          style={{ cursor: isLocked || dcUsedElsewhere ? 'default' : 'pointer' }}
+        >
+          <div className="chip-info">
+            <span className="chip-name">Double Captain</span>
+            <span className="chip-desc">Pick 2 captains, both score ×2</span>
+          </div>
+          <span className={`chip-badge${dcActive ? ' active' : ''}${dcUsedElsewhere ? ' used' : ''}`}>
+            {dcUsedElsewhere ? 'Used' : dcActive ? 'Active' : 'Available'}
           </span>
         </div>
       </div>
@@ -511,7 +550,9 @@ export default function TeamSelection() {
 
         {isHistorical && chipUsedInSelectedGw && (
           <div className="chip-used-banner">
-            {chipUsedInSelectedGw.chip_name === 'triple_captain' ? 'Triple Captain' : chipUsedInSelectedGw.chip_name} used this gameweek
+            {chipUsedInSelectedGw.chip_name === 'triple_captain' ? 'Triple Captain'
+              : chipUsedInSelectedGw.chip_name === 'double_captain' ? 'Double Captain'
+              : chipUsedInSelectedGw.chip_name} used this gameweek
           </div>
         )}
 
@@ -531,21 +572,21 @@ export default function TeamSelection() {
                     return (
                       <div
                         key={player.id}
-                        className={`pitch-player pos-${pos.toLowerCase()}${isSelected ? ' selected' : ''}${captain === player.id ? ' is-captain' : ''}${isSwapTarget ? ' swap-target' : ''}`}
+                        className={`pitch-player pos-${pos.toLowerCase()}${isSelected ? ' selected' : ''}${captains.includes(player.id) ? ' is-captain' : ''}${isSwapTarget ? ' swap-target' : ''}`}
                         onClick={() => handlePitchClick(player.id)}
                       >
-                        {captain === player.id && <span className="captain-badge">C</span>}
+                        {captains.includes(player.id) && <span className="captain-badge">C</span>}
                         {wasSubbedIn && <span className="sub-in-badge">↑</span>}
                         <div className="pitch-player-shirt">{POS_NOR[player.position]}</div>
                         <div className="pitch-player-name">{shortName(player.name)}</div>
                         {isHistorical && playerPoints[player.id] !== undefined && (
                           <div className="pitch-player-pts">
-                            {captain === player.id ? playerPoints[player.id] * captainMultiplier : playerPoints[player.id]} pts
+                            {captains.includes(player.id) ? playerPoints[player.id] * captainMultiplier : playerPoints[player.id]} pts
                           </div>
                         )}
                         {!isHistorical && (
                           <button
-                            className={`captain-toggle${captain === player.id ? ' active' : ''}`}
+                            className={`captain-toggle${captains.includes(player.id) ? ' active' : ''}`}
                             onClick={e => toggleCaptain(e, player.id)}
                           >C</button>
                         )}
@@ -663,8 +704,10 @@ export default function TeamSelection() {
       <div className="selection-status">
         <div className={`status-pill ${squad.length === 8 ? 'done' : ''}`}>Squad: {squad.length}/8</div>
         <div className={`status-pill ${starters.length === 5 ? 'done' : ''}`}>Starters: {starters.length}/5</div>
-        <div className={`status-pill ${captain ? 'done' : ''}`}>
-          Captain: {captain ? players.find(p => p.id === captain)?.name?.split(' ')[0] : 'None'}
+        <div className={`status-pill ${captains.length >= 1 ? 'done' : ''}`}>
+          {dcActive
+            ? `Captains: ${captains.map(id => players.find(p => p.id === id)?.name?.split(' ')[0] ?? '?').join(' + ') || 'None'} (${captains.length}/2)`
+            : `Captain: ${captains.length ? players.find(p => p.id === captains[0])?.name?.split(' ')[0] : 'None'}`}
         </div>
       </div>
 
@@ -680,7 +723,7 @@ export default function TeamSelection() {
               {posPlayers.map(player => {
                 const inSquad = squad.includes(player.id)
                 const isStarter = starters.includes(player.id)
-                const isCaptain = captain === player.id
+                const isCaptain = captains.includes(player.id)
                 return (
                   <div
                     key={player.id}
@@ -714,7 +757,10 @@ export default function TeamSelection() {
                       {isStarter && (
                         <button
                           className={`action-btn captain-btn${isCaptain ? ' active' : ''}`}
-                          onClick={() => setCaptain(captain === player.id ? null : player.id)}
+                          onClick={() => {
+                            if (isCaptain) setCaptains(captains.filter(id => id !== player.id))
+                            else if (captains.length < maxCaptains) setCaptains([...captains, player.id])
+                          }}
                           title={isCaptain ? 'Remove captain' : 'Make captain'}
                         >
                           {isCaptain ? '© Captain' : 'C'}
