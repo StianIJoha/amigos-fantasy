@@ -84,7 +84,7 @@ create table user_chips (
   gameweek_id uuid references gameweeks(id) not null,
   created_at timestamp with time zone default now(),
   unique(user_id, chip_name),
-  unique(user_id, gameweek_id)
+  constraint unique_user_gameweek unique(user_id, gameweek_id)
 );
 
 -- =============================================
