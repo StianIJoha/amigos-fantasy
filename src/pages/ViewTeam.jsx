@@ -24,6 +24,7 @@ export default function ViewTeam({ userId, displayName, onBack }) {
   const [playerMinutes, setPlayerMinutes] = useState({})
   const [loading, setLoading] = useState(true)
   const [noTeam, setNoTeam] = useState(false)
+  const [userChips, setUserChips] = useState([])
 
   useEffect(() => {
     fetchInitial()
@@ -32,15 +33,17 @@ export default function ViewTeam({ userId, displayName, onBack }) {
   async function fetchInitial() {
     setLoading(true)
 
-    const [{ data: playerData }, { data: gwData }, { data: gwsData }] = await Promise.all([
+    const [{ data: playerData }, { data: gwData }, { data: gwsData }, { data: chipData }] = await Promise.all([
       supabase.from('players').select('*'),
       supabase.from('gameweeks').select('*').eq('is_active', true).single(),
       supabase.from('gameweeks').select('*').order('number', { ascending: false }),
+      supabase.from('user_chips').select('*').eq('user_id', userId),
     ])
 
     setPlayers(playerData || [])
     setActiveGw(gwData)
     setAllGameweeks(gwsData || [])
+    setUserChips(chipData || [])
 
     if (!gwData) {
       setNoTeam(true)
@@ -158,6 +161,9 @@ export default function ViewTeam({ userId, displayName, onBack }) {
     return { effective, subbedIn, subbedOut }
   }
 
+  const chipUsedInSelectedGw = userChips.find(c => c.gameweek_id === selectedGw?.id) ?? null
+  const captainMultiplier = chipUsedInSelectedGw?.chip_name === 'triple_captain' ? 3 : 2
+
   const hasStats = Object.keys(playerMinutes).length > 0
   const { effective: effectiveStarters, subbedIn, subbedOut } =
     hasStats ? computeEffectiveLineup() : { effective: starters, subbedIn: new Set(), subbedOut: new Set() }
@@ -188,6 +194,12 @@ export default function ViewTeam({ userId, displayName, onBack }) {
 
       {notice && <div className="carryover-banner">{notice}</div>}
 
+      {chipUsedInSelectedGw && (
+        <div className="chip-used-banner">
+          {chipUsedInSelectedGw.chip_name === 'triple_captain' ? 'Triple Captain' : chipUsedInSelectedGw.chip_name} used this gameweek
+        </div>
+      )}
+
       {noTeam ? (
         <div className="empty-state" style={{ marginTop: '2rem' }}>
           {displayName} hasn't picked a team for this gameweek
@@ -215,7 +227,7 @@ export default function ViewTeam({ userId, displayName, onBack }) {
                         <div className="pitch-player-name">{shortName(player.name)}</div>
                         {playerPoints[player.id] !== undefined && (
                           <div className="pitch-player-pts">
-                            {captain === player.id ? playerPoints[player.id] * 2 : playerPoints[player.id]} pts
+                            {captain === player.id ? playerPoints[player.id] * captainMultiplier : playerPoints[player.id]} pts
                           </div>
                         )}
                       </div>

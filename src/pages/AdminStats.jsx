@@ -131,13 +131,12 @@ export default function AdminStats() {
     setScoredMsg('')
     const goalsAgainst = gameweeks.find(g => g.id === selectedGw)?.goals_against ?? null
 
-    const { data: selections } = await supabase
-      .from('selections').select('*, players(*)')
-      .eq('gameweek_id', selectedGw)
-
-    const { data: statsData } = await supabase
-      .from('gameweek_stats').select('*, players(*)')
-      .eq('gameweek_id', selectedGw)
+    const [{ data: selections }, { data: statsData }, { data: chipRows }] = await Promise.all([
+      supabase.from('selections').select('*, players(*)').eq('gameweek_id', selectedGw),
+      supabase.from('gameweek_stats').select('*, players(*)').eq('gameweek_id', selectedGw),
+      supabase.from('user_chips').select('user_id').eq('chip_name', 'triple_captain').eq('gameweek_id', selectedGw),
+    ])
+    const tripleCapUsers = new Set((chipRows || []).map(r => r.user_id))
 
     const userMap = {}
     selections?.forEach(sel => {
@@ -182,7 +181,7 @@ export default function AdminStats() {
           // If no valid sub found, player scores 0 (no addition needed)
         } else if (playerStats) {
           let pts = calculatePlayerPoints(playerStats, sel.players.position, goalsAgainst)
-          if (sel.is_captain) pts *= 2
+          if (sel.is_captain) pts *= tripleCapUsers.has(userId) ? 3 : 2
           total += pts
         }
       }

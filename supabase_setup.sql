@@ -77,6 +77,16 @@ create table gameweek_scores (
   unique(user_id, gameweek_id)
 );
 
+create table user_chips (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id) not null,
+  chip_name text not null,
+  gameweek_id uuid references gameweeks(id) not null,
+  created_at timestamp with time zone default now(),
+  unique(user_id, chip_name),
+  unique(user_id, gameweek_id)
+);
+
 -- =============================================
 -- SEED PLAYERS
 -- =============================================
@@ -116,6 +126,7 @@ alter table gameweek_stats enable row level security;
 alter table gameweek_scores enable row level security;
 alter table players enable row level security;
 alter table gameweeks enable row level security;
+alter table user_chips enable row level security;
 
 -- Players: everyone can read
 create policy "Anyone can read players" on players for select using (true);
@@ -139,6 +150,11 @@ create policy "Anyone can manage stats" on gameweek_stats for all using (true);
 -- Gameweek scores: everyone can read, app manages writes
 create policy "Anyone can read scores" on gameweek_scores for select using (true);
 create policy "Anyone can manage scores" on gameweek_scores for all using (true);
+
+-- User chips: all authenticated users can read (needed for score calculation), own for write
+create policy "Authenticated users can read all chips" on user_chips for select using (auth.role() = 'authenticated');
+create policy "Users can insert own chips" on user_chips for insert with check (auth.uid() = user_id);
+create policy "Users can delete own chips" on user_chips for delete using (auth.uid() = user_id);
 
 -- Admin can manage gameweeks
 create policy "Anyone can manage gameweeks" on gameweeks for all using (true);

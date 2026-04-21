@@ -622,6 +622,44 @@ body {
 .motm-btn:hover { border-color: var(--gold); color: var(--gold); }
 .motm-btn.active { background: rgba(212,160,0,0.15); border-color: var(--gold); color: var(--gold); }
 
+.chip-used-banner {
+  background: var(--blue-glow); border: 1px solid var(--blue);
+  color: var(--blue); border-radius: 8px;
+  padding: 0.4rem 0.85rem; font-size: 0.8rem; font-weight: 600;
+  margin-bottom: 0.5rem; text-align: center;
+}
+
+/* ======================== CHIPS ======================== */
+.chips-section { margin: 0.75rem 0 0.25rem; }
+.chips-label {
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.4rem;
+}
+.chip-card {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 10px; gap: 0.75rem;
+  transition: border-color 0.15s, background 0.15s;
+}
+.chip-card:not(.chip-used):not([style*="default"]):hover {
+  border-color: var(--blue);
+}
+.chip-card.chip-active {
+  border-color: var(--blue); background: var(--blue-glow);
+}
+.chip-card.chip-used { opacity: 0.5; }
+.chip-info { display: flex; flex-direction: column; gap: 0.15rem; }
+.chip-name { font-weight: 700; font-size: 0.9rem; }
+.chip-desc { font-size: 0.72rem; color: var(--text-dim); }
+.chip-badge {
+  font-size: 0.72rem; font-weight: 700;
+  padding: 0.2rem 0.6rem; border-radius: 999px;
+  background: var(--bg3); color: var(--text-dim); white-space: nowrap;
+}
+.chip-badge.active { background: var(--blue); color: #fff; }
+.chip-badge.used { background: var(--bg3); color: var(--text-dim); }
+
 .admin-actions { display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
 .score-btn {
   background: var(--gold); color: #000;

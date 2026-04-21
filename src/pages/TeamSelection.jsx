@@ -34,8 +34,14 @@ export default function TeamSelection() {
   const [playerMinutes, setPlayerMinutes] = useState({})
   const [benchOrder, setBenchOrder] = useState([]) // ordered array of bench player IDs
   const [playerForm, setPlayerForm] = useState({})
+  const [userChips, setUserChips] = useState([])
 
   const isHistorical = selectedGw && activeGw && selectedGw.id !== activeGw.id
+  const tcChip = userChips.find(c => c.chip_name === 'triple_captain') ?? null
+  const tripleCapActive = tcChip?.gameweek_id === activeGw?.id
+  const tcUsedElsewhere = !!tcChip && !tripleCapActive
+  const captainMultiplier = tcChip?.gameweek_id === selectedGw?.id ? 3 : 2
+  const chipUsedInSelectedGw = userChips.find(c => c.gameweek_id === selectedGw?.id) ?? null
   const isLocked = !isHistorical && activeGw?.deadline && new Date() >= new Date(activeGw.deadline)
   const showTeamView = squad.length === 8 && (!editMode || isLocked)
 
@@ -76,17 +82,19 @@ export default function TeamSelection() {
   useEffect(() => { fetchData() }, [user])
 
   async function fetchData() {
-    const [{ data: playerData }, { data: gwData }, { data: gwsData }, { data: allStats }] = await Promise.all([
+    const [{ data: playerData }, { data: gwData }, { data: gwsData }, { data: allStats }, { data: chipData }] = await Promise.all([
       supabase.from('players').select('*').order('position').order('name'),
       supabase.from('gameweeks').select('*').eq('is_active', true).single(),
       supabase.from('gameweeks').select('*').order('number', { ascending: false }),
       supabase.from('gameweek_stats').select('player_id, gameweek_id, points_calculated'),
+      supabase.from('user_chips').select('*').eq('user_id', user.id),
     ])
 
     setPlayers(playerData || [])
     setActiveGw(gwData)
     setAllGameweeks(gwsData || [])
     setSelectedGw(gwData)
+    setUserChips(chipData || [])
 
     // Compute form: average points over last 3 gameweeks that have stats
     if (allStats?.length && gwsData?.length) {
@@ -285,6 +293,21 @@ export default function TeamSelection() {
     setCaptain(captain === playerId ? null : playerId)
   }
 
+  async function toggleTripleCaptain() {
+    if (!activeGw || isLocked || tcUsedElsewhere) return
+    const otherChipThisGw = userChips.find(c => c.gameweek_id === activeGw.id && c.chip_name !== 'triple_captain')
+    if (otherChipThisGw) return
+    if (tripleCapActive) {
+      await supabase.from('user_chips').delete().eq('user_id', user.id).eq('chip_name', 'triple_captain')
+      setUserChips(prev => prev.filter(c => c.chip_name !== 'triple_captain'))
+    } else {
+      const { data } = await supabase.from('user_chips')
+        .insert({ user_id: user.id, chip_name: 'triple_captain', gameweek_id: activeGw.id })
+        .select().single()
+      if (data) setUserChips(prev => [...prev, data])
+    }
+  }
+
   // ── Save ───────────────────────────────────────────────────────────────
   function validateSelection() {
     if (squad.length !== 8) return 'Select exactly 8 players for your squad'
@@ -404,9 +427,32 @@ export default function TeamSelection() {
               <span>Gult kort</span><span>-1</span>
               <span>Rødt kort</span><span>-2</span>
               <span>Kaptein</span><span>×2</span>
+              <span>Triple Captain (chip)</span><span>×3</span>
             </div>
           </div>
         )}
+      </div>
+    )
+  }
+
+  function ChipSection() {
+    if (isHistorical) return null
+    return (
+      <div className="chips-section">
+        <div className="chips-label">Chips</div>
+        <div
+          className={`chip-card${tripleCapActive ? ' chip-active' : ''}${tcUsedElsewhere ? ' chip-used' : ''}`}
+          onClick={!isLocked && !tcUsedElsewhere ? toggleTripleCaptain : undefined}
+          style={{ cursor: isLocked || tcUsedElsewhere ? 'default' : 'pointer' }}
+        >
+          <div className="chip-info">
+            <span className="chip-name">Triple Captain</span>
+            <span className="chip-desc">Captain scores ×3 this gameweek</span>
+          </div>
+          <span className={`chip-badge${tripleCapActive ? ' active' : ''}${tcUsedElsewhere ? ' used' : ''}`}>
+            {tcUsedElsewhere ? 'Used' : tripleCapActive ? 'Active' : 'Available'}
+          </span>
+        </div>
       </div>
     )
   }
@@ -463,6 +509,12 @@ export default function TeamSelection() {
           </div>
         )}
 
+        {isHistorical && chipUsedInSelectedGw && (
+          <div className="chip-used-banner">
+            {chipUsedInSelectedGw.chip_name === 'triple_captain' ? 'Triple Captain' : chipUsedInSelectedGw.chip_name} used this gameweek
+          </div>
+        )}
+
         <div className="pitch-container">
           <div className="pitch">
             {['FWD', 'MID', 'DEF', 'GK'].map(pos => {
@@ -488,7 +540,7 @@ export default function TeamSelection() {
                         <div className="pitch-player-name">{shortName(player.name)}</div>
                         {isHistorical && playerPoints[player.id] !== undefined && (
                           <div className="pitch-player-pts">
-                            {captain === player.id ? playerPoints[player.id] * 2 : playerPoints[player.id]} pts
+                            {captain === player.id ? playerPoints[player.id] * captainMultiplier : playerPoints[player.id]} pts
                           </div>
                         )}
                         {!isHistorical && (
@@ -553,6 +605,7 @@ export default function TeamSelection() {
             {saving ? 'Saving...' : saved ? '✓ Saved!' : 'Save Team'}
           </button>
         )}
+        <ChipSection />
         <PointsSection />
       </div>
     )
@@ -684,6 +737,7 @@ export default function TeamSelection() {
       >
         {saving ? 'Saving...' : saved ? '✓ Saved!' : 'Save Team'}
       </button>
+      <ChipSection />
       <PointsSection />
     </div>
   )
