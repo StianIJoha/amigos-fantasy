@@ -95,7 +95,7 @@ export default function TeamSelection() {
       supabase.from('players').select('*').order('position').order('name'),
       supabase.from('gameweeks').select('*').eq('is_active', true).single(),
       supabase.from('gameweeks').select('*').order('number', { ascending: false }),
-      supabase.from('gameweek_stats').select('player_id, gameweek_id, points_calculated'),
+      supabase.from('gameweek_stats').select('player_id, gameweek_id, points_calculated, minutes_played'),
       supabase.from('user_chips').select('*').eq('user_id', user.id),
     ])
 
@@ -105,25 +105,32 @@ export default function TeamSelection() {
     setSelectedGw(gwData)
     setUserChips(chipData || [])
 
-    // Compute form and % picked
-    if (allStats?.length && gwsData?.length) {
-      const scoredGwIds = [...new Set(allStats.map(s => s.gameweek_id))]
-      const completedGws = gwsData
-        .filter(g => scoredGwIds.includes(g.id))
-        .sort((a, b) => b.number - a.number)
-
-      const recentGws = completedGws.slice(0, 3)
+    // Compute form: average points over last 3 GWs the player actually played in
+    if (allStats?.length && gwsData?.length && gwData) {
       const form = {}
       ;(playerData || []).forEach(p => {
-        const total = recentGws.reduce((sum, gw) => {
-          const stat = allStats.find(s => s.player_id === p.id && s.gameweek_id === gw.id)
-          return sum + (stat?.points_calculated || 0)
-        }, 0)
-        form[p.id] = recentGws.length > 0 ? total / recentGws.length : null
+        const playedStats = allStats
+          .filter(s => s.player_id === p.id && s.minutes_played > 0)
+          .map(s => ({ ...s, gwNumber: gwsData.find(g => g.id === s.gameweek_id)?.number ?? 0 }))
+          .filter(s => s.gwNumber < gwData.number)
+          .sort((a, b) => b.gwNumber - a.gwNumber)
+          .slice(0, 3)
+
+        if (playedStats.length > 0) {
+          const total = playedStats.reduce((sum, s) => sum + (s.points_calculated || 0), 0)
+          form[p.id] = total / playedStats.length
+        } else {
+          form[p.id] = null
+        }
       })
       setPlayerForm(form)
+    }
 
-      const lastGw = completedGws[0]
+    // Compute % picked: based on selections from the GW immediately before the active one
+    if (gwsData?.length && gwData) {
+      const lastGw = gwsData
+        .filter(g => g.number < gwData.number)
+        .sort((a, b) => b.number - a.number)[0]
       if (lastGw) {
         const { data: gwSels } = await supabase
           .from('selections')
