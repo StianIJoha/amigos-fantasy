@@ -196,9 +196,12 @@ export default function AdminStats() {
       .eq('gameweek_id', selectedGw)
       .eq('excluded_from_standings', true)
     const excludedIds = new Set((excluded || []).map(r => r.user_id))
-    const filteredRows = scoreRows.filter(r => !excludedIds.has(r.user_id))
+    const allRows = scoreRows.map(r => ({
+      ...r,
+      excluded_from_standings: excludedIds.has(r.user_id)
+    }))
 
-    await supabase.from('gameweek_scores').upsert(filteredRows, { onConflict: 'user_id,gameweek_id' })
+    await supabase.from('gameweek_scores').upsert(allRows, { onConflict: 'user_id,gameweek_id' })
     await recalcTotals()
     await loadGwScores(selectedGw)
 
