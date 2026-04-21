@@ -88,12 +88,11 @@ export default function TeamSelection() {
     setAllGameweeks(gwsData || [])
     setSelectedGw(gwData)
 
-    // Compute form: average points over last 3 scored non-active gameweeks
+    // Compute form: average points over last 3 gameweeks that have stats
     if (allStats?.length && gwsData?.length) {
-      const activeGwId = gwData?.id ?? null
       const scoredGwIds = [...new Set(allStats.map(s => s.gameweek_id))]
       const recentGws = gwsData
-        .filter(g => scoredGwIds.includes(g.id) && g.id !== activeGwId)
+        .filter(g => scoredGwIds.includes(g.id))
         .sort((a, b) => b.number - a.number)
         .slice(0, 3)
 
