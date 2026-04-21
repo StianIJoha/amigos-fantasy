@@ -198,6 +198,7 @@ export default function ViewTeam({ userId, displayName, onBack }) {
         <div className="chip-used-banner">
           {chipUsedInSelectedGw.chip_name === 'triple_captain' ? 'Triple Captain'
             : chipUsedInSelectedGw.chip_name === 'double_captain' ? 'Double Captain'
+            : chipUsedInSelectedGw.chip_name === 'bench_boost' ? 'Bench Boost'
             : chipUsedInSelectedGw.chip_name} used this gameweek
         </div>
       )}

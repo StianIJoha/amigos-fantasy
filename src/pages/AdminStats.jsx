@@ -131,12 +131,14 @@ export default function AdminStats() {
     setScoredMsg('')
     const goalsAgainst = gameweeks.find(g => g.id === selectedGw)?.goals_against ?? null
 
-    const [{ data: selections }, { data: statsData }, { data: chipRows }] = await Promise.all([
+    const [{ data: selections }, { data: statsData }, { data: tcChipRows }, { data: bbChipRows }] = await Promise.all([
       supabase.from('selections').select('*, players(*)').eq('gameweek_id', selectedGw),
       supabase.from('gameweek_stats').select('*, players(*)').eq('gameweek_id', selectedGw),
       supabase.from('user_chips').select('user_id').eq('chip_name', 'triple_captain').eq('gameweek_id', selectedGw),
+      supabase.from('user_chips').select('user_id').eq('chip_name', 'bench_boost').eq('gameweek_id', selectedGw),
     ])
-    const tripleCapUsers = new Set((chipRows || []).map(r => r.user_id))
+    const tripleCapUsers = new Set((tcChipRows || []).map(r => r.user_id))
+    const benchBoostUsers = new Set((bbChipRows || []).map(r => r.user_id))
 
     const userMap = {}
     selections?.forEach(sel => {
@@ -153,36 +155,39 @@ export default function AdminStats() {
         .filter(s => !s.is_starter)
         .sort((a, b) => (a.bench_order || 99) - (b.bench_order || 99))
 
-      // Track which bench players have already subbed in
-      const subbedIn = new Set()
-
-      for (const sel of starterSels) {
-        const playerStats = statsData?.find(s => s.player_id === sel.player_id)
-        const minutesPlayed = playerStats?.minutes_played ?? null
-
-        if (minutesPlayed === 0) {
-          // Player didn't play — find first eligible bench player
-          let subbed = false
-          for (const benchSel of benchSels) {
-            if (subbedIn.has(benchSel.player_id)) continue
-            const benchStats = statsData?.find(s => s.player_id === benchSel.player_id)
-            if (!benchStats || benchStats.minutes_played === 0) continue
-
-            // Validate that subbing in won't break position rules (must keep 1 GK in starters)
-            if (sel.players.position === 'GK' && benchSel.players.position !== 'GK') continue
-            if (sel.players.position !== 'GK' && benchSel.players.position === 'GK') continue
-
-            const pts = calculatePlayerPoints(benchStats, benchSel.players.position, goalsAgainst)
-            total += pts
-            subbedIn.add(benchSel.player_id)
-            subbed = true
-            break
-          }
-          // If no valid sub found, player scores 0 (no addition needed)
-        } else if (playerStats) {
+      if (benchBoostUsers.has(userId)) {
+        // Bench Boost: all 8 players count, no auto-subs
+        for (const sel of [...starterSels, ...benchSels]) {
+          const playerStats = statsData?.find(s => s.player_id === sel.player_id)
+          if (!playerStats) continue
           let pts = calculatePlayerPoints(playerStats, sel.players.position, goalsAgainst)
           if (sel.is_captain) pts *= tripleCapUsers.has(userId) ? 3 : 2
           total += pts
+        }
+      } else {
+        // Normal scoring: starters only, with auto-sub fallback
+        const subbedIn = new Set()
+
+        for (const sel of starterSels) {
+          const playerStats = statsData?.find(s => s.player_id === sel.player_id)
+          const minutesPlayed = playerStats?.minutes_played ?? null
+
+          if (minutesPlayed === 0) {
+            for (const benchSel of benchSels) {
+              if (subbedIn.has(benchSel.player_id)) continue
+              const benchStats = statsData?.find(s => s.player_id === benchSel.player_id)
+              if (!benchStats || benchStats.minutes_played === 0) continue
+              if (sel.players.position === 'GK' && benchSel.players.position !== 'GK') continue
+              if (sel.players.position !== 'GK' && benchSel.players.position === 'GK') continue
+              total += calculatePlayerPoints(benchStats, benchSel.players.position, goalsAgainst)
+              subbedIn.add(benchSel.player_id)
+              break
+            }
+          } else if (playerStats) {
+            let pts = calculatePlayerPoints(playerStats, sel.players.position, goalsAgainst)
+            if (sel.is_captain) pts *= tripleCapUsers.has(userId) ? 3 : 2
+            total += pts
+          }
         }
       }
 

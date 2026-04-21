@@ -39,10 +39,13 @@ export default function TeamSelection() {
   const isHistorical = selectedGw && activeGw && selectedGw.id !== activeGw.id
   const tcChip = userChips.find(c => c.chip_name === 'triple_captain') ?? null
   const dcChip = userChips.find(c => c.chip_name === 'double_captain') ?? null
+  const bbChip = userChips.find(c => c.chip_name === 'bench_boost') ?? null
   const tripleCapActive = tcChip?.gameweek_id === activeGw?.id
   const tcUsedElsewhere = !!tcChip && !tripleCapActive
   const dcActive = dcChip?.gameweek_id === activeGw?.id
   const dcUsedElsewhere = !!dcChip && !dcActive
+  const bbActive = bbChip?.gameweek_id === activeGw?.id
+  const bbUsedElsewhere = !!bbChip && !bbActive
   const maxCaptains = dcActive ? 2 : 1
   const captainMultiplier = tcChip?.gameweek_id === selectedGw?.id ? 3 : 2
   const chipUsedInSelectedGw = userChips.find(c => c.gameweek_id === selectedGw?.id) ?? null
@@ -332,6 +335,21 @@ export default function TeamSelection() {
     }
   }
 
+  async function toggleBenchBoost() {
+    if (!activeGw || isLocked || bbUsedElsewhere) return
+    const otherChipThisGw = userChips.find(c => c.gameweek_id === activeGw.id && c.chip_name !== 'bench_boost')
+    if (otherChipThisGw) return
+    if (bbActive) {
+      await supabase.from('user_chips').delete().eq('user_id', user.id).eq('chip_name', 'bench_boost')
+      setUserChips(prev => prev.filter(c => c.chip_name !== 'bench_boost'))
+    } else {
+      const { data } = await supabase.from('user_chips')
+        .insert({ user_id: user.id, chip_name: 'bench_boost', gameweek_id: activeGw.id })
+        .select().single()
+      if (data) setUserChips(prev => [...prev, data])
+    }
+  }
+
   // ── Save ───────────────────────────────────────────────────────────────
   function validateSelection() {
     if (squad.length !== 8) return 'Select exactly 8 players for your squad'
@@ -454,6 +472,7 @@ export default function TeamSelection() {
               <span>Kaptein</span><span>×2</span>
               <span>Triple Captain (chip)</span><span>×3</span>
               <span>Double Captain (chip)</span><span>2× ×2</span>
+              <span>Bench Boost (chip)</span><span>Alle spiller</span>
             </div>
           </div>
         )}
@@ -490,6 +509,19 @@ export default function TeamSelection() {
           </div>
           <span className={`chip-badge${dcActive ? ' active' : ''}${dcUsedElsewhere ? ' used' : ''}`}>
             {dcUsedElsewhere ? 'Used' : dcActive ? 'Active' : 'Available'}
+          </span>
+        </div>
+        <div
+          className={`chip-card${bbActive ? ' chip-active' : ''}${bbUsedElsewhere ? ' chip-used' : ''}`}
+          onClick={!isLocked && !bbUsedElsewhere ? toggleBenchBoost : undefined}
+          style={{ cursor: isLocked || bbUsedElsewhere ? 'default' : 'pointer' }}
+        >
+          <div className="chip-info">
+            <span className="chip-name">Bench Boost</span>
+            <span className="chip-desc">All bench players also score points</span>
+          </div>
+          <span className={`chip-badge${bbActive ? ' active' : ''}${bbUsedElsewhere ? ' used' : ''}`}>
+            {bbUsedElsewhere ? 'Used' : bbActive ? 'Active' : 'Available'}
           </span>
         </div>
       </div>
@@ -552,6 +584,7 @@ export default function TeamSelection() {
           <div className="chip-used-banner">
             {chipUsedInSelectedGw.chip_name === 'triple_captain' ? 'Triple Captain'
               : chipUsedInSelectedGw.chip_name === 'double_captain' ? 'Double Captain'
+              : chipUsedInSelectedGw.chip_name === 'bench_boost' ? 'Bench Boost'
               : chipUsedInSelectedGw.chip_name} used this gameweek
           </div>
         )}
