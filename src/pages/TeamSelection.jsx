@@ -376,7 +376,8 @@ export default function TeamSelection() {
               <span>Mål (MID)</span><span>+5</span>
               <span>Mål (FOR/KEE)</span><span>+6</span>
               <span>Assist</span><span>+3</span>
-              <span>Rent bur (FOR/KEE)</span><span>+4</span>
+              <span>Rent bur KEE/FOR (0 mål imot)</span><span>+4</span>
+              <span>Mål imot (KEE/FOR)</span><span>-1</span>
               <span>Rent bur (MID)</span><span>+1</span>
               <span>Gult kort</span><span>-1</span>
               <span>Rødt kort</span><span>-2</span>

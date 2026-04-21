@@ -14,14 +14,13 @@ export const POINTS_RULES = {
   goalMID: 5,
   goalFWD: 4,
   assist: 3,
-  cleanSheetGK: 4,
-  cleanSheetDEF: 4,
   cleanSheetMID: 1,
   yellowCard: -1,
   redCard: -2,
+  // GK/DEF: start at 4 points, -1 per goal conceded (passed as goalsAgainst)
 }
 
-export function calculatePlayerPoints(stats, position) {
+export function calculatePlayerPoints(stats, position, goalsAgainst = null) {
   let points = 0
   if (stats.minutes_played > 0) points += POINTS_RULES.appearance
   if (stats.minutes_played >= 60) points += POINTS_RULES.minutesPlayed
@@ -33,10 +32,11 @@ export function calculatePlayerPoints(stats, position) {
     points += stats.goals * goalPoints
   }
   points += stats.assists * POINTS_RULES.assist
-  if (stats.clean_sheet) {
-    if (position === 'GK') points += POINTS_RULES.cleanSheetGK
-    else if (position === 'DEF') points += POINTS_RULES.cleanSheetDEF
-    else if (position === 'MID') points += POINTS_RULES.cleanSheetMID
+  if ((position === 'GK' || position === 'DEF') && stats.minutes_played > 0 && goalsAgainst !== null) {
+    points += Math.max(0, 4 - goalsAgainst)
+  }
+  if (position === 'MID' && stats.minutes_played > 0 && goalsAgainst === 0) {
+    points += POINTS_RULES.cleanSheetMID
   }
   points += stats.yellow_cards * POINTS_RULES.yellowCard
   points += stats.red_cards * POINTS_RULES.redCard

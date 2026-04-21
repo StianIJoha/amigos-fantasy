@@ -84,7 +84,7 @@ export default function AdminStats() {
       map[p.id] = existing || {
         player_id: p.id, gameweek_id: gwId,
         minutes_played: 0, goals: 0, assists: 0, penalties: 0,
-        clean_sheet: false, yellow_cards: 0, red_cards: 0
+        yellow_cards: 0, red_cards: 0
       }
     })
     setStats(map)
@@ -101,6 +101,7 @@ export default function AdminStats() {
     if (!selectedGw) return
     setSaving(true)
     setScoredMsg('')
+    const goalsAgainst = gameweeks.find(g => g.id === selectedGw)?.goals_against ?? null
     const rows = Object.values(stats).map(s => ({
       player_id: s.player_id,
       gameweek_id: selectedGw,
@@ -108,10 +109,10 @@ export default function AdminStats() {
       goals: s.goals,
       assists: s.assists,
       penalties: s.penalties,
-      clean_sheet: s.clean_sheet,
+      clean_sheet: goalsAgainst === 0 && s.minutes_played > 0,
       yellow_cards: s.yellow_cards,
       red_cards: s.red_cards,
-      points_calculated: calculatePlayerPoints(s, players.find(p => p.id === s.player_id)?.position)
+      points_calculated: calculatePlayerPoints(s, players.find(p => p.id === s.player_id)?.position, goalsAgainst)
     }))
     const { error } = await supabase.from('gameweek_stats').upsert(rows, { onConflict: 'gameweek_id,player_id' })
     if (error) setSaveError(error.message)
@@ -123,6 +124,7 @@ export default function AdminStats() {
     if (!selectedGw) return
     setScoring(true)
     setScoredMsg('')
+    const goalsAgainst = gameweeks.find(g => g.id === selectedGw)?.goals_against ?? null
 
     const { data: selections } = await supabase
       .from('selections').select('*, players(*)')
@@ -166,7 +168,7 @@ export default function AdminStats() {
             if (sel.players.position === 'GK' && benchSel.players.position !== 'GK') continue
             if (sel.players.position !== 'GK' && benchSel.players.position === 'GK') continue
 
-            const pts = calculatePlayerPoints(benchStats, benchSel.players.position)
+            const pts = calculatePlayerPoints(benchStats, benchSel.players.position, goalsAgainst)
             total += pts
             subbedIn.add(benchSel.player_id)
             subbed = true
@@ -174,7 +176,7 @@ export default function AdminStats() {
           }
           // If no valid sub found, player scores 0 (no addition needed)
         } else if (playerStats) {
-          let pts = calculatePlayerPoints(playerStats, sel.players.position)
+          let pts = calculatePlayerPoints(playerStats, sel.players.position, goalsAgainst)
           if (sel.is_captain) pts *= 2
           total += pts
         }
@@ -307,14 +309,14 @@ export default function AdminStats() {
               <thead>
                 <tr>
                   <th>Player</th><th>Pos</th><th>Mins</th><th>Goals</th><th>Pens</th>
-                  <th>Assists</th><th>CS</th><th>Yellow</th><th>Red</th><th>Pts</th>
+                  <th>Assists</th><th>Yellow</th><th>Red</th><th>Pts</th>
                 </tr>
               </thead>
               <tbody>
                 {POSITIONS.map(pos =>
                   players.filter(p => p.position === pos).map(player => {
                     const s = stats[player.id] || {}
-                    const pts = calculatePlayerPoints(s, pos)
+                    const pts = calculatePlayerPoints(s, pos, gameweeks.find(g => g.id === selectedGw)?.goals_against ?? null)
                     return (
                       <tr key={player.id}>
                         <td className="player-name-cell">{player.name}</td>
@@ -327,8 +329,6 @@ export default function AdminStats() {
                           onChange={e => updateStat(player.id, 'penalties', e.target.value)} /></td>
                         <td><input type="number" min="0" value={s.assists || 0}
                           onChange={e => updateStat(player.id, 'assists', e.target.value)} /></td>
-                        <td><input type="checkbox" checked={s.clean_sheet || false}
-                          onChange={e => updateStat(player.id, 'clean_sheet', e.target.checked)} /></td>
                         <td><input type="number" min="0" max="2" value={s.yellow_cards || 0}
                           onChange={e => updateStat(player.id, 'yellow_cards', e.target.value)} /></td>
                         <td><input type="number" min="0" max="1" value={s.red_cards || 0}
@@ -386,7 +386,8 @@ export default function AdminStats() {
               <span>Goal (MID)</span><span>+5</span>
               <span>Goal (DEF/GK)</span><span>+6</span>
               <span>Assist</span><span>+3</span>
-              <span>Clean sheet (DEF/GK)</span><span>+4</span>
+              <span>Clean sheet GK/DEF (0 conceded)</span><span>+4</span>
+              <span>Goal conceded (GK/DEF)</span><span>-1</span>
               <span>Clean sheet (MID)</span><span>+1</span>
               <span>Yellow card</span><span>-1</span>
               <span>Red card</span><span>-2</span>
