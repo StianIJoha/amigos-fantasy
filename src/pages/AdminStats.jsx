@@ -389,7 +389,7 @@ export default function AdminStats() {
               <span>Clean sheet (DEF/GK)</span><span>+4</span>
               <span>Clean sheet (MID)</span><span>+1</span>
               <span>Yellow card</span><span>-1</span>
-              <span>Red card</span><span>-3</span>
+              <span>Red card</span><span>-2</span>
               <span>Captain</span><span>×2</span>
             </div>
           </div>

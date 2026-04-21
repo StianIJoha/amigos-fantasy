@@ -39,6 +39,7 @@ export default function TeamSelection() {
   const showTeamView = squad.length === 8 && (!editMode || isLocked)
 
   const [countdown, setCountdown] = useState('')
+  const [pointsOpen, setPointsOpen] = useState(false)
 
   useEffect(() => {
     if (!activeGw?.deadline) { setCountdown(''); return }
@@ -356,6 +357,37 @@ export default function TeamSelection() {
     )
   }
 
+  function PointsSection() {
+    return (
+      <div className="section" style={{ marginTop: '1rem', marginBottom: '0.5rem' }}>
+        <button
+          className={`section-title collapsible${pointsOpen ? ' is-open' : ''}`}
+          onClick={() => setPointsOpen(o => !o)}
+        >
+          Poengbetingelser
+          <span className="collapse-arrow">{pointsOpen ? '▲' : '▼'}</span>
+        </button>
+        {pointsOpen && (
+          <div className="board collapsible-board" style={{ padding: '1rem 1.2rem' }}>
+            <div className="legend-grid">
+              <span>Spilte i kamp</span><span>+1</span>
+              <span>60+ minutter</span><span>+1</span>
+              <span>Mål (ANG)</span><span>+4</span>
+              <span>Mål (MID)</span><span>+5</span>
+              <span>Mål (FOR/KEE)</span><span>+6</span>
+              <span>Assist</span><span>+3</span>
+              <span>Rent bur (FOR/KEE)</span><span>+4</span>
+              <span>Rent bur (MID)</span><span>+1</span>
+              <span>Gult kort</span><span>-1</span>
+              <span>Rødt kort</span><span>-2</span>
+              <span>Kaptein</span><span>×2</span>
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  }
+
   // ── TEAM VIEW ──────────────────────────────────────────────────────────
   if (showTeamView || (isHistorical && !noTeam && squad.length > 0)) {
     const selIsStarter = selectedPlayer ? starters.includes(selectedPlayer) : null
@@ -498,6 +530,7 @@ export default function TeamSelection() {
             {saving ? 'Saving...' : saved ? '✓ Saved!' : 'Save Team'}
           </button>
         )}
+        <PointsSection />
       </div>
     )
   }
@@ -621,6 +654,7 @@ export default function TeamSelection() {
       >
         {saving ? 'Saving...' : saved ? '✓ Saved!' : 'Save Team'}
       </button>
+      <PointsSection />
     </div>
   )
 }

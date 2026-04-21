@@ -18,7 +18,7 @@ export const POINTS_RULES = {
   cleanSheetDEF: 4,
   cleanSheetMID: 1,
   yellowCard: -1,
-  redCard: -3,
+  redCard: -2,
 }
 
 export function calculatePlayerPoints(stats, position) {
