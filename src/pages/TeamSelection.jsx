@@ -33,6 +33,7 @@ export default function TeamSelection() {
   const [playerPoints, setPlayerPoints] = useState({})
   const [playerMinutes, setPlayerMinutes] = useState({})
   const [benchOrder, setBenchOrder] = useState([]) // ordered array of bench player IDs
+  const [playerForm, setPlayerForm] = useState({})
 
   const isHistorical = selectedGw && activeGw && selectedGw.id !== activeGw.id
   const isLocked = !isHistorical && activeGw?.deadline && new Date() >= new Date(activeGw.deadline)
@@ -75,16 +76,37 @@ export default function TeamSelection() {
   useEffect(() => { fetchData() }, [user])
 
   async function fetchData() {
-    const [{ data: playerData }, { data: gwData }, { data: gwsData }] = await Promise.all([
+    const [{ data: playerData }, { data: gwData }, { data: gwsData }, { data: allStats }] = await Promise.all([
       supabase.from('players').select('*').order('position').order('name'),
       supabase.from('gameweeks').select('*').eq('is_active', true).single(),
       supabase.from('gameweeks').select('*').order('number', { ascending: false }),
+      supabase.from('gameweek_stats').select('player_id, gameweek_id, points_calculated'),
     ])
 
     setPlayers(playerData || [])
     setActiveGw(gwData)
     setAllGameweeks(gwsData || [])
     setSelectedGw(gwData)
+
+    // Compute form: average points over last 3 scored non-active gameweeks
+    if (allStats?.length && gwsData?.length) {
+      const activeGwId = gwData?.id ?? null
+      const scoredGwIds = [...new Set(allStats.map(s => s.gameweek_id))]
+      const recentGws = gwsData
+        .filter(g => scoredGwIds.includes(g.id) && g.id !== activeGwId)
+        .sort((a, b) => b.number - a.number)
+        .slice(0, 3)
+
+      const form = {}
+      ;(playerData || []).forEach(p => {
+        const total = recentGws.reduce((sum, gw) => {
+          const stat = allStats.find(s => s.player_id === p.id && s.gameweek_id === gw.id)
+          return sum + (stat?.points_calculated || 0)
+        }, 0)
+        form[p.id] = recentGws.length > 0 ? total / recentGws.length : null
+      })
+      setPlayerForm(form)
+    }
 
     if (gwData) {
       await loadSelectionsForGw(gwData, user.id, gwsData || [])
@@ -613,6 +635,13 @@ export default function TeamSelection() {
                     className={`player-card${inSquad ? ' in-squad' : ''}${isStarter ? ' is-starter' : ''}${isCaptain ? ' is-captain' : ''}`}
                   >
                     <div className="player-name">{player.name}</div>
+                    {playerForm[player.id] != null && (
+                      <div className="player-form">
+                        Form: {playerForm[player.id] % 1 === 0
+                          ? playerForm[player.id]
+                          : playerForm[player.id].toFixed(1)}
+                      </div>
+                    )}
                     <div className="player-actions">
                       <button
                         className={`action-btn squad-btn${inSquad ? ' active' : ''}`}

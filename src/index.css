@@ -234,6 +234,10 @@ body {
   font-weight: 600; font-size: 0.95rem; margin-bottom: 0.5rem;
   word-break: break-word;
 }
+.player-form {
+  font-size: 0.78rem; color: var(--text-dim); font-weight: 500;
+  margin-bottom: 0.35rem;
+}
 .player-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 .action-btn {
   font-family: 'Barlow Condensed', sans-serif;
