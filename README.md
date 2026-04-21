@@ -1,115 +1,58 @@
-# ⚽ Amigos Fantasy
+# Amigos Fantasy
 
-Fantasy football for KFUM Amigos. Pick your squad, choose your starters, and compete against your friends each gameweek.
-
----
-
-## 🚀 Getting Started
-
-### Step 1 — Create a Supabase project
-
-1. Go to [supabase.com](https://supabase.com) and create a free account
-2. Create a new project (remember your database password)
-3. Once the project is ready, go to **SQL Editor**
-4. Paste the entire contents of `supabase_setup.sql` and click **Run**
-5. This creates all tables, seeds the players, and sets up auth triggers
-
-### Step 2 — Get your Supabase credentials
-
-1. In your Supabase project, go to **Settings → API**
-2. Copy your **Project URL** and **anon public** key
-
-### Step 3 — Set up environment variables
-
-1. Copy `.env.example` to `.env`:
-   ```
-   cp .env.example .env
-   ```
-2. Fill in your values:
-   ```
-   VITE_SUPABASE_URL=https://xxxx.supabase.co
-   VITE_SUPABASE_ANON_KEY=eyJhbGci...
-   ```
-
-### Step 4 — Run locally
-
-```bash
-npm install
-npm run dev
-```
-
-Open [http://localhost:5173](http://localhost:5173)
+A private fantasy football app built for KFUM Amigos. Managers pick their squad each gameweek, set their starting lineup and captain, and compete on a live leaderboard based on real match stats entered by the admin after each game.
 
 ---
 
-## 🔧 Make yourself admin
+## Features
 
-After signing up for the first time:
+### Team Management
+- Pick an 8-man squad from the KFUM Amigos player roster
+- Choose 5 starters and 3 bench players each gameweek
+- Set your captain (scores double points)
+- Auto-substitutions — if a starter played 0 minutes, the first eligible bench player steps in
+- Team carries over between gameweeks if no changes are made
 
-1. Go to your Supabase project → **Table Editor → profiles**
-2. Find your row and set `is_admin` to `true`
-3. Refresh the app — you'll see the **Admin** tab in the nav
+### Chips
+One-time boosts that can be played once per season, one per gameweek:
+- **Triple Captain** — captain scores ×3 instead of ×2
+- **Double Captain** — pick 2 captains, both score ×2
+- **Bench Boost** — all bench players also score points that gameweek
 
----
+### Leaderboard & Results
+- Live standings updated after each gameweek
+- Match results with opponent, score, and home/away
+- View any manager's team for any gameweek
 
-## 📦 Deploy to Vercel (free)
+### Player Stats
+- Season totals for goals, assists, clean sheets, cards, minutes, and more
+- Player form based on average points over last 3 completed gameweeks
+- Man of the Match (Dagens Kåffagutt) tracking
 
-1. Push your code to a GitHub repo
-2. Go to [vercel.com](https://vercel.com) and import the repo
-3. In Vercel's project settings, add your environment variables:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-4. Deploy — Vercel gives you a public URL to share with friends
-
----
-
-## 🏆 How it works
-
-### For players (your friends):
-1. Sign up with email + password
-2. Go to **My Team**, pick your 8-man squad from the KFUM Amigos roster
-3. Set your 5 starters (at least 1 GK, 1 DEF, 1 MID, 1 FWD)
-4. Pick your captain (gets double points)
-5. Hit **Save Team** before the match
-
-### For admin (you):
-1. After the match, go to the **Admin** tab
-2. Enter stats for each player (minutes, goals, assists, clean sheet, cards)
-3. Hit **Save Stats**
-4. Hit **Calculate All Scores** — this calculates everyone's points and updates the leaderboard
-
-### Points system:
+### Points System
 | Event | Points |
 |---|---|
-| 60+ minutes played | +2 |
+| Played any minutes | +1 |
+| 60+ minutes played | +1 |
 | Goal (FWD) | +4 |
 | Goal (MID) | +5 |
 | Goal (DEF/GK) | +6 |
 | Assist | +3 |
-| Clean sheet (DEF/GK) | +4 |
-| Clean sheet (MID) | +1 |
+| Clean sheet (GK/DEF) | +4 − goals conceded |
+| Clean sheet (MID, 0 conceded) | +1 |
+| Man of the Match | +2 |
 | Yellow card | -1 |
-| Red card | -3 |
+| Red card | -2 |
 | Captain | ×2 |
 
 ---
 
-## ➕ Adding a new gameweek
+## Tech Stack
 
-In Supabase SQL Editor, run:
-```sql
--- Deactivate old gameweek
-update gameweeks set is_active = false;
-
--- Add new gameweek
-insert into gameweeks (number, label, is_active)
-values (2, 'Gameweek 2', true);
-```
+- **React** + Vite
+- **Supabase** (PostgreSQL + Auth + RLS)
+- **Vercel** (hosting)
 
 ---
 
-## 🛠 Tech stack
-
-- **React** + Vite
-- **Supabase** (PostgreSQL + Auth)
-- **Vercel** (hosting)
+For setup instructions see [SETUP.md](SETUP.md).
