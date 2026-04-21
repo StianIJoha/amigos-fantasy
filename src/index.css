@@ -877,6 +877,65 @@ body {
 }
 .gw-form-fields .field { flex: 1; min-width: 200px; }
 
+/* ======================== PLAYER MODAL ======================== */
+.player-modal-backdrop {
+  position: fixed; inset: 0; z-index: 500;
+  background: rgba(0,0,0,0.45);
+  display: flex; align-items: center; justify-content: center;
+  padding: 1.5rem;
+}
+.player-modal {
+  background: var(--surface);
+  border-radius: 12px; border-top: 4px solid var(--green);
+  padding: 1.5rem;
+  width: 100%; max-width: 340px;
+  position: relative;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.2);
+}
+.modal-close {
+  position: absolute; top: 0.75rem; right: 0.75rem;
+  background: var(--bg3); border: none; border-radius: 50%;
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; color: var(--text-dim);
+  cursor: pointer; transition: all 0.15s;
+}
+.modal-close:hover { background: var(--border); color: var(--text); }
+.modal-header { margin-bottom: 0.75rem; }
+.modal-player-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.4rem; font-weight: 900; letter-spacing: 0.03em;
+  margin-top: 0.35rem; padding-right: 2rem;
+}
+.modal-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.modal-stat {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 0.75rem;
+  display: flex; flex-direction: column; gap: 0.25rem;
+}
+.modal-stat-label {
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-dim);
+}
+.modal-stat-value {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.75rem; font-weight: 900; color: var(--green); line-height: 1;
+}
+.player-name-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 0.5rem; gap: 0.5rem;
+}
+.player-name-row .player-name { margin-bottom: 0; flex: 1; }
+.info-btn {
+  background: none; border: 1px solid var(--border);
+  border-radius: 50%; width: 20px; height: 20px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.65rem; font-weight: 700;
+  font-family: 'Barlow Condensed', sans-serif; font-style: italic;
+  color: var(--text-dim); cursor: pointer; transition: all 0.15s;
+}
+.info-btn:hover { border-color: var(--green); color: var(--green); }
+
 /* ======================== RESPONSIVE ======================== */
 @media (max-width: 600px) {
   /* Nav: two rows — logo+signout on top, links on bottom */

@@ -34,6 +34,8 @@ export default function TeamSelection() {
   const [playerMinutes, setPlayerMinutes] = useState({})
   const [benchOrder, setBenchOrder] = useState([]) // ordered array of bench player IDs
   const [playerForm, setPlayerForm] = useState({})
+  const [pickedPct, setPickedPct] = useState({})
+  const [modalPlayer, setModalPlayer] = useState(null)
   const [userChips, setUserChips] = useState([])
 
   const isHistorical = selectedGw && activeGw && selectedGw.id !== activeGw.id
@@ -103,14 +105,14 @@ export default function TeamSelection() {
     setSelectedGw(gwData)
     setUserChips(chipData || [])
 
-    // Compute form: average points over last 3 gameweeks that have stats
+    // Compute form and % picked
     if (allStats?.length && gwsData?.length) {
       const scoredGwIds = [...new Set(allStats.map(s => s.gameweek_id))]
-      const recentGws = gwsData
+      const completedGws = gwsData
         .filter(g => scoredGwIds.includes(g.id))
         .sort((a, b) => b.number - a.number)
-        .slice(0, 3)
 
+      const recentGws = completedGws.slice(0, 3)
       const form = {}
       ;(playerData || []).forEach(p => {
         const total = recentGws.reduce((sum, gw) => {
@@ -120,6 +122,23 @@ export default function TeamSelection() {
         form[p.id] = recentGws.length > 0 ? total / recentGws.length : null
       })
       setPlayerForm(form)
+
+      const lastGw = completedGws[0]
+      if (lastGw) {
+        const { data: gwSels } = await supabase
+          .from('selections')
+          .select('player_id, user_id')
+          .eq('gameweek_id', lastGw.id)
+        if (gwSels?.length) {
+          const totalTeams = new Set(gwSels.map(s => s.user_id)).size
+          const pct = {}
+          ;(playerData || []).forEach(p => {
+            const count = gwSels.filter(s => s.player_id === p.id).length
+            pct[p.id] = totalTeams > 0 ? Math.round(count / totalTeams * 100) : 0
+          })
+          setPickedPct(pct)
+        }
+      }
     }
 
     if (gwData) {
@@ -407,6 +426,13 @@ export default function TeamSelection() {
         const bencher = players.find(p => p.id === bid)
         if ((playerMinutes[bid] ?? 0) === 0) continue
         if ((starter?.position === 'GK') !== (bencher?.position === 'GK')) continue
+        if (bencher?.position !== 'GK') {
+          const posCount = effective.filter((id, idx) => {
+            if (idx === i) return false
+            return players.find(p => p.id === id)?.position === bencher.position
+          }).length
+          if (posCount >= 2) continue
+        }
         effective[i] = bid
         subbedIn.add(bid)
         subbedOut.add(sid)
@@ -414,6 +440,40 @@ export default function TeamSelection() {
       }
     }
     return { effective, subbedIn, subbedOut }
+  }
+
+  // ── Player modal ───────────────────────────────────────────────────────
+  function PlayerModal() {
+    if (!modalPlayer) return null
+    const player = players.find(p => p.id === modalPlayer)
+    if (!player) return null
+    const form = playerForm[player.id]
+    const pct = pickedPct[player.id]
+    return (
+      <div className="player-modal-backdrop" onClick={() => setModalPlayer(null)}>
+        <div className="player-modal" onClick={e => e.stopPropagation()}>
+          <button className="modal-close" onClick={() => setModalPlayer(null)}>✕</button>
+          <div className="modal-header">
+            <span className={`pos-badge ${player.position.toLowerCase()}`}>{POS_NOR[player.position]}</span>
+            <div className="modal-player-name">{player.name}</div>
+          </div>
+          <div className="modal-stats">
+            <div className="modal-stat">
+              <span className="modal-stat-label">Form</span>
+              <span className="modal-stat-value">
+                {form != null ? (form % 1 === 0 ? form : form.toFixed(1)) : '—'}
+              </span>
+            </div>
+            <div className="modal-stat">
+              <span className="modal-stat-label">% Picked</span>
+              <span className="modal-stat-value">
+                {pct != null ? `${pct}%` : '—'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   // ── Gameweek navigator ─────────────────────────────────────────────────
@@ -681,6 +741,7 @@ export default function TeamSelection() {
         )}
         <ChipSection />
         <PointsSection />
+        <PlayerModal />
       </div>
     )
   }
@@ -762,7 +823,10 @@ export default function TeamSelection() {
                     key={player.id}
                     className={`player-card${inSquad ? ' in-squad' : ''}${isStarter ? ' is-starter' : ''}${isCaptain ? ' is-captain' : ''}`}
                   >
-                    <div className="player-name">{player.name}</div>
+                    <div className="player-name-row">
+                      <div className="player-name">{player.name}</div>
+                      <button className="info-btn" onClick={() => setModalPlayer(player.id)}>i</button>
+                    </div>
                     {playerForm[player.id] != null && (
                       <div className="player-form">
                         Form: {playerForm[player.id] % 1 === 0
@@ -818,6 +882,7 @@ export default function TeamSelection() {
       </button>
       <ChipSection />
       <PointsSection />
+      <PlayerModal />
     </div>
   )
 }
