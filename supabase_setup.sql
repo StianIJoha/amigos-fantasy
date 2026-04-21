@@ -60,6 +60,7 @@ create table gameweek_stats (
   clean_sheet boolean default false,
   yellow_cards integer default 0,
   red_cards integer default 0,
+  is_motm boolean default false,
   points_calculated integer default 0,
   created_at timestamp with time zone default now(),
   unique(gameweek_id, player_id)

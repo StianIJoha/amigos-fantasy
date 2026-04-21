@@ -609,6 +609,14 @@ body {
 .stats-table input[type="checkbox"] { accent-color: var(--green); width: 16px; height: 16px; cursor: pointer; }
 .pts-cell { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 1rem; color: var(--text-dim); }
 .pts-cell.positive { color: var(--green); }
+.motm-btn {
+  background: none; border: 1px solid var(--border);
+  border-radius: 4px; padding: 0.15rem 0.4rem;
+  font-size: 0.9rem; cursor: pointer; color: var(--text-dim);
+  transition: all 0.15s; line-height: 1;
+}
+.motm-btn:hover { border-color: var(--gold); color: var(--gold); }
+.motm-btn.active { background: rgba(212,160,0,0.15); border-color: var(--gold); color: var(--gold); }
 
 .admin-actions { display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
 .score-btn {

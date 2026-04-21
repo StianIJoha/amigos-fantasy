@@ -370,6 +370,7 @@ export default function TeamSelection() {
         {pointsOpen && (
           <div className="board collapsible-board" style={{ padding: '1rem 1.2rem' }}>
             <div className="legend-grid">
+              <span>Dagens Kåffagutt</span><span>+2</span>
               <span>Spilte i kamp</span><span>+1</span>
               <span>60+ minutter</span><span>+1</span>
               <span>Mål (ANG)</span><span>+4</span>

@@ -19,6 +19,7 @@ export default function AdminStats() {
   const [scoredMsg, setScoredMsg] = useState('')
   const [gwScores, setGwScores] = useState([])
   const [profiles, setProfiles] = useState([])
+  const [motmPlayerId, setMotmPlayerId] = useState(null)
 
   // ── Gameweeks state ────────────────────────────────────────────────────
   const [newLabel, setNewLabel] = useState('')
@@ -79,6 +80,7 @@ export default function AdminStats() {
   async function loadStats(gwId, playerList = players) {
     const { data } = await supabase.from('gameweek_stats').select('*').eq('gameweek_id', gwId)
     const map = {}
+    let foundMotm = null
     ;(playerList || players).forEach(p => {
       const existing = data?.find(s => s.player_id === p.id)
       map[p.id] = existing || {
@@ -86,8 +88,10 @@ export default function AdminStats() {
         minutes_played: 0, goals: 0, assists: 0, penalties: 0,
         yellow_cards: 0, red_cards: 0
       }
+      if (existing?.is_motm) foundMotm = p.id
     })
     setStats(map)
+    setMotmPlayerId(foundMotm)
   }
 
   function updateStat(playerId, field, value) {
@@ -110,6 +114,7 @@ export default function AdminStats() {
       assists: s.assists,
       penalties: s.penalties,
       clean_sheet: goalsAgainst === 0 && s.minutes_played > 0,
+      is_motm: s.player_id === motmPlayerId,
       yellow_cards: s.yellow_cards,
       red_cards: s.red_cards,
       points_calculated: calculatePlayerPoints(s, players.find(p => p.id === s.player_id)?.position, goalsAgainst)
@@ -309,14 +314,14 @@ export default function AdminStats() {
               <thead>
                 <tr>
                   <th>Player</th><th>Pos</th><th>Mins</th><th>Goals</th><th>Pens</th>
-                  <th>Assists</th><th>Yellow</th><th>Red</th><th>Pts</th>
+                  <th>Assists</th><th>BB</th><th>Yellow</th><th>Red</th><th>Pts</th>
                 </tr>
               </thead>
               <tbody>
                 {POSITIONS.map(pos =>
                   players.filter(p => p.position === pos).map(player => {
                     const s = stats[player.id] || {}
-                    const pts = calculatePlayerPoints(s, pos, gameweeks.find(g => g.id === selectedGw)?.goals_against ?? null)
+                    const pts = calculatePlayerPoints({ ...s, is_motm: player.id === motmPlayerId }, pos, gameweeks.find(g => g.id === selectedGw)?.goals_against ?? null)
                     return (
                       <tr key={player.id}>
                         <td className="player-name-cell">{player.name}</td>
@@ -329,6 +334,13 @@ export default function AdminStats() {
                           onChange={e => updateStat(player.id, 'penalties', e.target.value)} /></td>
                         <td><input type="number" min="0" value={s.assists || 0}
                           onChange={e => updateStat(player.id, 'assists', e.target.value)} /></td>
+                        <td>
+                          <button
+                            className={`motm-btn${motmPlayerId === player.id ? ' active' : ''}`}
+                            onClick={() => setMotmPlayerId(motmPlayerId === player.id ? null : player.id)}
+                            title="Dagens Kåffagutt"
+                          >★</button>
+                        </td>
                         <td><input type="number" min="0" max="2" value={s.yellow_cards || 0}
                           onChange={e => updateStat(player.id, 'yellow_cards', e.target.value)} /></td>
                         <td><input type="number" min="0" max="1" value={s.red_cards || 0}
@@ -386,6 +398,7 @@ export default function AdminStats() {
               <span>Goal (MID)</span><span>+5</span>
               <span>Goal (DEF/GK)</span><span>+6</span>
               <span>Assist</span><span>+3</span>
+              <span>Dagens Kåffagutt</span><span>+2</span>
               <span>Clean sheet GK/DEF (0 conceded)</span><span>+4</span>
               <span>Goal conceded (GK/DEF)</span><span>-1</span>
               <span>Clean sheet (MID)</span><span>+1</span>

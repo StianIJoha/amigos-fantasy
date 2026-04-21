@@ -30,7 +30,7 @@ export default function PlayerStats() {
           name: p.name,
           position: p.position,
           points: 0, goals: 0, penalties: 0, assists: 0, clean_sheets: 0,
-          minutes: 0, yellow_cards: 0, red_cards: 0,
+          minutes: 0, yellow_cards: 0, red_cards: 0, motm: 0,
         }
       }
       map[s.player_id].points       += s.points_calculated || 0
@@ -41,6 +41,7 @@ export default function PlayerStats() {
       map[s.player_id].minutes      += s.minutes_played || 0
       map[s.player_id].yellow_cards += s.yellow_cards || 0
       map[s.player_id].red_cards    += s.red_cards || 0
+      map[s.player_id].motm         += s.is_motm ? 1 : 0
     })
 
     // Team totals from match results
@@ -65,6 +66,7 @@ export default function PlayerStats() {
   const byMinutes       = [...aggregated].filter(p => p.minutes > 0).sort((a, b) => b.minutes - a.minutes)
   const byYellowCards   = [...aggregated].filter(p => p.yellow_cards > 0).sort((a, b) => b.yellow_cards - a.yellow_cards)
   const byRedCards      = [...aggregated].filter(p => p.red_cards > 0).sort((a, b) => b.red_cards - a.red_cards)
+  const byMotm          = [...aggregated].filter(p => p.motm > 0).sort((a, b) => b.motm - a.motm)
 
   const categories = [
     { title: 'Fantasy Poeng',  data: byPoints,       key: 'points',        unit: 'pt' },
@@ -73,8 +75,9 @@ export default function PlayerStats() {
     { title: 'Mål + Assist',  data: byGoalsAssists, key: 'goals_assists', unit: 'G+A' },
     { title: 'Rene Bur',      data: byCleanSheets,  key: 'clean_sheets',  unit: 'CS' },
     { title: 'Minutter Spilt', data: byMinutes,      key: 'minutes',      unit: 'min' },
-    { title: 'Gule Kort',      data: byYellowCards,  key: 'yellow_cards', unit: 'kort' },
-    { title: 'Røde Kort',      data: byRedCards,     key: 'red_cards',    unit: 'kort' },
+    { title: 'Gule Kort',        data: byYellowCards, key: 'yellow_cards', unit: 'kort' },
+    { title: 'Røde Kort',        data: byRedCards,    key: 'red_cards',    unit: 'kort' },
+    { title: 'Dagens Kåffagutt', data: byMotm,        key: 'motm',         unit: 'ganger' },
   ]
 
   return (
