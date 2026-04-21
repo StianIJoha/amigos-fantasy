@@ -225,9 +225,9 @@ export default function TeamSelection() {
 
       const newStarters = starters.filter(id => id !== movingToBench).concat(movingToStarters)
       const newStarterPlayers = newStarters.map(id => players.find(p => p.id === id))
-      for (const pos of POSITIONS) {
-        if (!newStarterPlayers.some(p => p?.position === pos)) {
-          setError(`Must keep at least 1 ${POSITION_LABELS[pos]} in your starting XI`)
+      for (const pos of ['DEF', 'MID', 'FWD']) {
+        if (newStarterPlayers.filter(p => p?.position === pos).length > 2) {
+          setError(`Max 2 ${POSITION_LABELS[pos]}s in your starting XI`)
           setSelectedPlayer(null)
           return
         }
@@ -270,9 +270,9 @@ export default function TeamSelection() {
     if (starters.length !== 5) return 'Select exactly 5 starters'
     if (!captain) return 'Select a captain'
     const starterPlayers = players.filter(p => starters.includes(p.id))
-    const positions = starterPlayers.map(p => p.position)
-    for (const pos of POSITIONS) {
-      if (!positions.includes(pos)) return `Must have at least 1 ${POSITION_LABELS[pos]} in starters`
+    for (const pos of ['DEF', 'MID', 'FWD']) {
+      if (starterPlayers.filter(p => p.position === pos).length > 2)
+        return `Max 2 ${POSITION_LABELS[pos]}s in starters`
     }
     return null
   }
