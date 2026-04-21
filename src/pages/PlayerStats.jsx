@@ -5,15 +5,17 @@ const POS_LABELS = { GK: 'KEE', DEF: 'FOR', MID: 'MID', FWD: 'ANG' }
 
 export default function PlayerStats() {
   const [aggregated, setAggregated] = useState([])
+  const [teamStats, setTeamStats] = useState({ goalsFor: 0, goalsAgainst: 0 })
   const [loading, setLoading] = useState(true)
   const [open, setOpen] = useState({})
 
   useEffect(() => { fetchStats() }, [])
 
   async function fetchStats() {
-    const { data } = await supabase
-      .from('gameweek_stats')
-      .select('*, players(name, position)')
+    const [{ data }, { data: gwData }] = await Promise.all([
+      supabase.from('gameweek_stats').select('*, players(name, position)'),
+      supabase.from('gameweeks').select('goals_for, goals_against'),
+    ])
 
     if (!data) { setLoading(false); return }
 
@@ -40,6 +42,11 @@ export default function PlayerStats() {
       map[s.player_id].yellow_cards += s.yellow_cards || 0
       map[s.player_id].red_cards    += s.red_cards || 0
     })
+
+    // Team totals from match results
+    const goalsFor = (gwData || []).reduce((sum, g) => sum + (g.goals_for || 0), 0)
+    const goalsAgainst = (gwData || []).reduce((sum, g) => sum + (g.goals_against || 0), 0)
+    setTeamStats({ goalsFor, goalsAgainst })
 
     setAggregated(Object.values(map))
     setLoading(false)
@@ -114,6 +121,28 @@ export default function PlayerStats() {
             )}
           </div>
         ))}
+
+        <div className="section" style={{ marginBottom: open['lagsstat'] ? '1.5rem' : '0.5rem' }}>
+          <button
+            className={`section-title collapsible${open['lagsstat'] ? ' is-open' : ''}`}
+            onClick={() => setOpen(o => ({ ...o, lagsstat: !o.lagsstat }))}
+          >
+            Lagsstatistikk
+            <span className="collapse-arrow">{open['lagsstat'] ? '▲' : '▼'}</span>
+          </button>
+          {open['lagsstat'] && (
+            <div className="board collapsible-board" style={{ padding: '0.75rem 1.2rem', gap: '0.5rem' }}>
+              <div className="board-row">
+                <span className="board-name">Mål scoret</span>
+                <span className="board-pts">{teamStats.goalsFor}</span>
+              </div>
+              <div className="board-row">
+                <span className="board-name">Mål imot</span>
+                <span className="board-pts">{teamStats.goalsAgainst}</span>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
