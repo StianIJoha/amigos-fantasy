@@ -27,6 +27,11 @@ create table gameweeks (
   label text not null,
   is_active boolean default false,
   stats_locked boolean default false,
+  deadline timestamp with time zone,
+  opponent text,
+  goals_for integer,
+  goals_against integer,
+  is_home boolean default true,
   created_at timestamp with time zone default now()
 );
 
@@ -38,6 +43,7 @@ create table selections (
   player_id uuid references players(id) on delete cascade,
   is_starter boolean default false,
   is_captain boolean default false,
+  bench_order integer,
   created_at timestamp with time zone default now(),
   unique(user_id, gameweek_id, player_id)
 );
@@ -49,6 +55,7 @@ create table gameweek_stats (
   player_id uuid references players(id) on delete cascade,
   minutes_played integer default 0,
   goals integer default 0,
+  penalties integer default 0,
   assists integer default 0,
   clean_sheet boolean default false,
   yellow_cards integer default 0,

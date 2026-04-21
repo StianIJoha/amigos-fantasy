@@ -749,6 +749,75 @@ body {
 }
 .delete-gw-btn:hover { background: rgba(255,68,68,0.1); border-color: var(--red); }
 
+.gw-entry:last-child .gw-result-row { border-bottom: none; }
+
+.gw-result-row {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  min-width: 620px;
+}
+.gw-result-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-dim);
+  width: 60px; flex-shrink: 0;
+}
+.result-opponent-input {
+  background: var(--bg2); border: 1px solid var(--border);
+  color: var(--text); border-radius: 4px; padding: 0.3rem 0.5rem;
+  font-size: 0.85rem; font-family: 'Barlow', sans-serif;
+  flex: 1; min-width: 120px;
+}
+.result-opponent-input:focus { outline: none; border-color: var(--green); }
+.result-score-entry { display: flex; align-items: center; gap: 0.3rem; }
+.result-goals-input {
+  background: var(--bg2); border: 1px solid var(--border);
+  color: var(--text); border-radius: 4px; padding: 0.3rem;
+  font-size: 0.9rem; text-align: center; width: 44px;
+  font-family: 'Barlow', sans-serif;
+}
+.result-goals-input:focus { outline: none; border-color: var(--green); }
+.result-dash { color: var(--text-dim); font-weight: 700; }
+.result-home-label {
+  display: flex; align-items: center; gap: 0.4rem;
+  font-size: 0.85rem; color: var(--text-dim); cursor: pointer;
+  white-space: nowrap;
+}
+.result-home-label input[type="checkbox"] { accent-color: var(--green); cursor: pointer; }
+
+.results-list {
+  border: 1px solid var(--green); border-top: none;
+  border-radius: 0 0 8px 8px; overflow: hidden;
+}
+.result-card {
+  display: flex; align-items: center; gap: 1rem;
+  padding: 0.75rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.result-card:last-child { border-bottom: none; }
+.result-card-gw {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.8rem; font-weight: 700; letter-spacing: 0.05em;
+  color: var(--text-dim); text-transform: uppercase;
+  min-width: 80px;
+}
+.result-card-score { flex: 1; font-weight: 600; font-size: 0.95rem; }
+.result-card-meta { display: flex; align-items: center; gap: 0.5rem; }
+.result-outcome {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.75rem; font-weight: 900;
+  width: 22px; height: 22px; border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+.result-outcome.win  { background: rgba(0,180,50,0.15);  color: #00b432; }
+.result-outcome.draw { background: rgba(200,150,0,0.15); color: var(--gold); }
+.result-outcome.loss { background: rgba(204,17,34,0.12); color: var(--red); }
+.result-venue { font-size: 0.75rem; color: var(--text-dim); white-space: nowrap; }
+
 .gw-create-form {
   background: var(--surface); border: 1px solid var(--border);
   border-radius: 8px; padding: 1.25rem; margin-top: 1rem;

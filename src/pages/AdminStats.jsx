@@ -249,6 +249,11 @@ export default function AdminStats() {
     setGameweeks(prev => prev.map(g => g.id === gwId ? { ...g, deadline: utc } : g))
   }
 
+  async function updateResult(gwId, field, value) {
+    await supabase.from('gameweeks').update({ [field]: value }).eq('id', gwId)
+    setGameweeks(prev => prev.map(g => g.id === gwId ? { ...g, [field]: value } : g))
+  }
+
   function toLocalInputValue(utcString) {
     if (!utcString) return ''
     const date = new Date(utcString)
@@ -404,42 +409,77 @@ export default function AdminStats() {
               <span className="gw-col-actions">Actions</span>
             </div>
             {gameweeks.map(gw => (
-              <div key={gw.id} className="gw-list-row">
-                <span className="gw-col-num">{gw.number}</span>
-                <span className="gw-col-label">{gw.label}</span>
-                <span className="gw-col-deadline">
+              <div key={gw.id} className="gw-entry">
+                <div className="gw-list-row">
+                  <span className="gw-col-num">{gw.number}</span>
+                  <span className="gw-col-label">{gw.label}</span>
+                  <span className="gw-col-deadline">
+                    <input
+                      type="datetime-local"
+                      className="deadline-input"
+                      defaultValue={toLocalInputValue(gw.deadline)}
+                      onBlur={e => updateDeadline(gw.id, e.target.value)}
+                    />
+                  </span>
+                  <span className="gw-col-status">
+                    {gw.is_active
+                      ? <span className="active-badge">Active</span>
+                      : <span className="inactive-badge">—</span>
+                    }
+                  </span>
+                  <span className="gw-col-actions">
+                    {!gw.is_active && (
+                      <button
+                        className="set-active-btn"
+                        onClick={() => setActiveGameweek(gw.id)}
+                        disabled={settingActive === gw.id}
+                      >
+                        {settingActive === gw.id ? '...' : 'Set Active'}
+                      </button>
+                    )}
+                    {!gw.is_active && (
+                      <button
+                        className="delete-gw-btn"
+                        onClick={() => deleteGameweek(gw.id)}
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </span>
+                </div>
+                <div className="gw-result-row">
+                  <span className="gw-result-label">Resultat</span>
                   <input
-                    type="datetime-local"
-                    className="deadline-input"
-                    defaultValue={toLocalInputValue(gw.deadline)}
-                    onBlur={e => updateDeadline(gw.id, e.target.value)}
+                    type="text"
+                    className="result-opponent-input"
+                    placeholder="Motstander"
+                    defaultValue={gw.opponent || ''}
+                    onBlur={e => updateResult(gw.id, 'opponent', e.target.value || null)}
                   />
-                </span>
-                <span className="gw-col-status">
-                  {gw.is_active
-                    ? <span className="active-badge">Active</span>
-                    : <span className="inactive-badge">—</span>
-                  }
-                </span>
-                <span className="gw-col-actions">
-                  {!gw.is_active && (
-                    <button
-                      className="set-active-btn"
-                      onClick={() => setActiveGameweek(gw.id)}
-                      disabled={settingActive === gw.id}
-                    >
-                      {settingActive === gw.id ? '...' : 'Set Active'}
-                    </button>
-                  )}
-                  {!gw.is_active && (
-                    <button
-                      className="delete-gw-btn"
-                      onClick={() => deleteGameweek(gw.id)}
-                    >
-                      Delete
-                    </button>
-                  )}
-                </span>
+                  <div className="result-score-entry">
+                    <input
+                      type="number" min="0"
+                      className="result-goals-input"
+                      defaultValue={gw.goals_for ?? ''}
+                      onBlur={e => updateResult(gw.id, 'goals_for', e.target.value === '' ? null : Number(e.target.value))}
+                    />
+                    <span className="result-dash">–</span>
+                    <input
+                      type="number" min="0"
+                      className="result-goals-input"
+                      defaultValue={gw.goals_against ?? ''}
+                      onBlur={e => updateResult(gw.id, 'goals_against', e.target.value === '' ? null : Number(e.target.value))}
+                    />
+                  </div>
+                  <label className="result-home-label">
+                    <input
+                      type="checkbox"
+                      checked={gw.is_home !== false}
+                      onChange={e => updateResult(gw.id, 'is_home', e.target.checked)}
+                    />
+                    Hjemme
+                  </label>
+                </div>
               </div>
             ))}
           </div>

@@ -59,6 +59,7 @@ export default function Leaderboard({ onViewTeam }) {
   // Collapsible sections
   const [standingsOpen, setStandingsOpen] = useState(false)
   const [gwOpen, setGwOpen] = useState(false)
+  const [resultsOpen, setResultsOpen] = useState(false)
 
   // Team of the gameweek state
   const [totwOpen, setTotwOpen] = useState(false)
@@ -148,6 +149,10 @@ export default function Leaderboard({ onViewTeam }) {
 
   if (loading) return <div className="page"><p>Loading...</p></div>
 
+  const resultsWithData = [...gameweeks]
+    .filter(g => g.opponent && g.goals_for != null && g.goals_against != null)
+    .sort((a, b) => b.number - a.number)
+
   function ordinal(n) {
     const s = ['th', 'st', 'nd', 'rd']
     const v = n % 100
@@ -191,6 +196,41 @@ export default function Leaderboard({ onViewTeam }) {
           </div>
         )}
       </div>
+
+      {resultsWithData.length > 0 && (
+        <div className="section" style={{ marginBottom: resultsOpen ? '1.5rem' : '0.5rem' }}>
+          <button
+            className={`section-title collapsible${resultsOpen ? ' is-open' : ''}`}
+            onClick={() => setResultsOpen(o => !o)}
+          >
+            Resultater
+            <span className="collapse-arrow">{resultsOpen ? '▲' : '▼'}</span>
+          </button>
+          {resultsOpen && (
+            <div className="results-list">
+              {resultsWithData.map(gw => {
+                const isWin = gw.goals_for > gw.goals_against
+                const isDraw = gw.goals_for === gw.goals_against
+                const scoreDisplay = gw.is_home !== false
+                  ? `KFUM Amigos ${gw.goals_for} - ${gw.goals_against} ${gw.opponent}`
+                  : `${gw.opponent} ${gw.goals_against} - ${gw.goals_for} KFUM Amigos`
+                return (
+                  <div key={gw.id} className="result-card">
+                    <div className="result-card-gw">Runde {gw.number}</div>
+                    <div className="result-card-score">{scoreDisplay}</div>
+                    <div className="result-card-meta">
+                      <span className={`result-outcome ${isWin ? 'win' : isDraw ? 'draw' : 'loss'}`}>
+                        {isWin ? 'S' : isDraw ? 'U' : 'T'}
+                      </span>
+                      <span className="result-venue">{gw.is_home !== false ? 'Hjemme' : 'Borte'}</span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {gwScores.length > 0 && (
         <div className="section" style={{ marginBottom: gwOpen ? '1.5rem' : '0.5rem' }}>
