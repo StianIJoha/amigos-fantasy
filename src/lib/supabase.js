@@ -18,6 +18,7 @@ export const POINTS_RULES = {
   motm: 2,
   yellowCard: -1,
   redCard: -2,
+  penaltySave: 5,          // GK only
   // GK/DEF: start at 4 points, -1 per goal conceded (passed as goalsAgainst)
 }
 
@@ -39,6 +40,7 @@ export function calculatePlayerPoints(stats, position, goalsAgainst = null) {
   if (position === 'MID' && stats.minutes_played > 0 && goalsAgainst === 0) {
     points += POINTS_RULES.cleanSheetMID
   }
+  if (position === 'GK' && stats.penalty_saves > 0) points += stats.penalty_saves * POINTS_RULES.penaltySave
   if (stats.is_motm) points += POINTS_RULES.motm
   points += stats.yellow_cards * POINTS_RULES.yellowCard
   points += stats.red_cards * POINTS_RULES.redCard

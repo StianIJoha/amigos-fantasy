@@ -86,7 +86,7 @@ export default function AdminStats() {
       map[p.id] = existing || {
         player_id: p.id, gameweek_id: gwId,
         minutes_played: 0, goals: 0, assists: 0, penalties: 0,
-        yellow_cards: 0, red_cards: 0
+        yellow_cards: 0, red_cards: 0, penalty_saves: 0
       }
       if (existing?.is_motm) foundMotm = p.id
     })
@@ -113,11 +113,12 @@ export default function AdminStats() {
       goals: s.goals,
       assists: s.assists,
       penalties: s.penalties,
+      penalty_saves: s.penalty_saves || 0,
       clean_sheet: goalsAgainst === 0 && s.minutes_played > 0,
       is_motm: s.player_id === motmPlayerId,
       yellow_cards: s.yellow_cards,
       red_cards: s.red_cards,
-      points_calculated: calculatePlayerPoints(s, players.find(p => p.id === s.player_id)?.position, goalsAgainst)
+      points_calculated: calculatePlayerPoints({ ...s, is_motm: s.player_id === motmPlayerId }, players.find(p => p.id === s.player_id)?.position, goalsAgainst)
     }))
     const { error } = await supabase.from('gameweek_stats').upsert(rows, { onConflict: 'gameweek_id,player_id' })
     if (error) setSaveError(error.message)
@@ -327,7 +328,7 @@ export default function AdminStats() {
               <thead>
                 <tr>
                   <th>Player</th><th>Pos</th><th>Mins</th><th>Goals</th><th>Pens</th>
-                  <th>Assists</th><th>BB</th><th>Yellow</th><th>Red</th><th>Pts</th>
+                  <th>Assists</th><th>PS</th><th>BB</th><th>Yellow</th><th>Red</th><th>Pts</th>
                 </tr>
               </thead>
               <tbody>
@@ -347,6 +348,11 @@ export default function AdminStats() {
                           onChange={e => updateStat(player.id, 'penalties', e.target.value)} /></td>
                         <td><input type="number" min="0" value={s.assists || 0}
                           onChange={e => updateStat(player.id, 'assists', e.target.value)} /></td>
+                        <td>{pos === 'GK'
+                          ? <input type="number" min="0" value={s.penalty_saves || 0}
+                              onChange={e => updateStat(player.id, 'penalty_saves', e.target.value)} />
+                          : <span style={{ color: 'var(--text-muted, #888)' }}>—</span>
+                        }</td>
                         <td>
                           <button
                             className={`motm-btn${motmPlayerId === player.id ? ' active' : ''}`}
@@ -412,6 +418,7 @@ export default function AdminStats() {
               <span>Goal (DEF/GK)</span><span>+6</span>
               <span>Assist</span><span>+3</span>
               <span>Dagens Kåffagutt</span><span>+2</span>
+              <span>Penalty save (GK)</span><span>+5</span>
               <span>Clean sheet GK/DEF (0 conceded)</span><span>+4</span>
               <span>Goal conceded (GK/DEF)</span><span>-1</span>
               <span>Clean sheet (MID)</span><span>+1</span>
