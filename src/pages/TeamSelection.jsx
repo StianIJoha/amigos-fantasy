@@ -190,7 +190,8 @@ export default function TeamSelection() {
       setBenchOrder(benchSels.map(s => s.player_id))
     } else if (isActive) {
       // Active GW with no selections — carry over from previous
-      const prevGw = (gws || allGameweeks).find(g => g.id !== gw.id)
+      const allGws = gws || allGameweeks
+      const prevGw = allGws.filter(g => g.number < gw.number).sort((a, b) => b.number - a.number)[0]
       if (prevGw) {
         const { data: prevSels } = await supabase
           .from('selections')

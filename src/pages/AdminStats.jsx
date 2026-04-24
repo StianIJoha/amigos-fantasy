@@ -132,6 +132,27 @@ export default function AdminStats() {
     setScoredMsg('')
     const goalsAgainst = gameweeks.find(g => g.id === selectedGw)?.goals_against ?? null
 
+    // Carry over selections from previous GW for users who haven't picked
+    const currentGwNumber = gameweeks.find(g => g.id === selectedGw)?.number
+    const prevGw = gameweeks.filter(g => g.number < currentGwNumber).sort((a, b) => b.number - a.number)[0]
+    if (prevGw) {
+      const { data: existingSels } = await supabase.from('selections').select('user_id').eq('gameweek_id', selectedGw)
+      const usersWithSels = new Set((existingSels || []).map(s => s.user_id))
+      const usersWithoutSels = profiles.filter(p => !usersWithSels.has(p.id))
+      if (usersWithoutSels.length > 0) {
+        const { data: prevSels } = await supabase.from('selections').select('*')
+          .eq('gameweek_id', prevGw.id)
+          .in('user_id', usersWithoutSels.map(p => p.id))
+        if (prevSels?.length) {
+          const carryRows = prevSels.map(({ id: _id, gameweek_id: _gw, created_at: _ca, ...rest }) => ({
+            ...rest,
+            gameweek_id: selectedGw,
+          }))
+          await supabase.from('selections').upsert(carryRows, { onConflict: 'user_id,gameweek_id,player_id' })
+        }
+      }
+    }
+
     const [{ data: selections }, { data: statsData }, { data: tcChipRows }, { data: bbChipRows }] = await Promise.all([
       supabase.from('selections').select('*, players(*)').eq('gameweek_id', selectedGw),
       supabase.from('gameweek_stats').select('*, players(*)').eq('gameweek_id', selectedGw),
