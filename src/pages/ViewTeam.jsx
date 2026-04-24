@@ -152,6 +152,13 @@ export default function ViewTeam({ userId, displayName, onBack }) {
         const bencher = players.find(p => p.id === bid)
         if ((playerMinutes[bid] ?? 0) === 0) continue
         if ((starter?.position === 'GK') !== (bencher?.position === 'GK')) continue
+        if (bencher?.position !== 'GK') {
+          const posCount = effective.filter((id, idx) => {
+            if (idx === i) return false
+            return players.find(p => p.id === id)?.position === bencher.position
+          }).length
+          if (posCount >= 2) continue
+        }
         effective[i] = bid
         subbedIn.add(bid)
         subbedOut.add(sid)
