@@ -585,15 +585,15 @@ body {
   font-family: 'Barlow Condensed', sans-serif;
   font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
   font-size: 0.8rem; color: var(--text-dim);
-  padding: 0.6rem 0.75rem; text-align: left; white-space: nowrap;
+  padding: 0.6rem 0.5rem; text-align: left; white-space: nowrap;
   border-bottom: 2px solid var(--border);
 }
 .stats-table td, .stats-table th {
-  padding: 0.45rem 0.75rem; border-bottom: 1px solid var(--border);
+  padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
 .stats-table tr:hover td { background: var(--surface); }
-.player-name-cell { font-weight: 500; min-width: 160px; }
+.player-name-cell { font-weight: 500; min-width: 140px; }
 .pos-badge {
   font-family: 'Barlow Condensed', sans-serif;
   font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em;
@@ -606,8 +606,8 @@ body {
 
 .stats-table input[type="number"] {
   background: var(--bg2); border: 1px solid var(--border);
-  color: var(--text); border-radius: 4px; padding: 0.3rem 0.4rem;
-  width: 56px; font-size: 0.9rem; text-align: center;
+  color: var(--text); border-radius: 4px; padding: 0.3rem 0.25rem;
+  width: 46px; font-size: 0.9rem; text-align: center;
 }
 .stats-table input[type="number"]:focus { outline: none; border-color: var(--green); }
 .stats-table input[type="checkbox"] { accent-color: var(--green); width: 16px; height: 16px; cursor: pointer; }
