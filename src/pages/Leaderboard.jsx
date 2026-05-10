@@ -19,8 +19,16 @@ function buildBestTeam(stats) {
   const used = new Set()
   const posCounts = {}
 
+  // Mandatory minimums: 1 DEF, 1 MID, 1 FWD
+  for (const pos of ['DEF', 'MID', 'FWD']) {
+    const best = sorted.find(p => p.position === pos && !used.has(p.player_id))
+    if (best) { starters.push(best); used.add(best.player_id); posCounts[pos] = 1 }
+  }
+
+  // Fill remaining slots with best available, max 2 per position for DEF/MID/FWD
   for (const p of sorted) {
     if (starters.length >= 5) break
+    if (used.has(p.player_id)) continue
     const count = posCounts[p.position] || 0
     if (p.position !== 'GK' && count >= 2) continue
     starters.push(p)
