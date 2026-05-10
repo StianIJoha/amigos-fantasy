@@ -174,3 +174,42 @@ $$ language plpgsql security definer;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
+
+-- =============================================
+-- FUNCTION: Carry over selections for users who didn't pick
+-- Uses SECURITY DEFINER to bypass RLS (admin writes on behalf of other users)
+-- =============================================
+create or replace function carry_over_missing_selections(current_gw_id uuid)
+returns void
+language plpgsql
+security definer
+as $$
+declare
+  prev_gw_id uuid;
+begin
+  select id into prev_gw_id
+  from gameweeks
+  where number < (select number from gameweeks where id = current_gw_id)
+  order by number desc
+  limit 1;
+
+  if prev_gw_id is null then
+    return;
+  end if;
+
+  insert into selections (user_id, gameweek_id, player_id, is_starter, is_captain, bench_order)
+  select
+    s.user_id,
+    current_gw_id,
+    s.player_id,
+    s.is_starter,
+    s.is_captain,
+    s.bench_order
+  from selections s
+  where s.gameweek_id = prev_gw_id
+    and s.user_id not in (
+      select distinct user_id from selections where gameweek_id = current_gw_id
+    )
+  on conflict (user_id, gameweek_id, player_id) do nothing;
+end;
+$$;
