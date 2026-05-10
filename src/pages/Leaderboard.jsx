@@ -13,32 +13,27 @@ function shortName(name) {
 }
 
 function buildBestTeam(stats) {
-  // stats: array of { player_id, name, position, points }
   const sorted = [...stats].sort((a, b) => b.points - a.points)
 
   const starters = []
   const used = new Set()
+  const posCounts = {}
 
-  // Fill one mandatory slot per position with the best available
-  for (const pos of POSITIONS) {
-    const best = sorted.find(p => p.position === pos && !used.has(p.player_id))
-    if (best) { starters.push(best); used.add(best.player_id) }
-  }
-
-  // Fill remaining starter slots (up to 5) with best remaining
   for (const p of sorted) {
     if (starters.length >= 5) break
-    if (!used.has(p.player_id)) { starters.push(p); used.add(p.player_id) }
+    const count = posCounts[p.position] || 0
+    if (p.position !== 'GK' && count >= 2) continue
+    starters.push(p)
+    used.add(p.player_id)
+    posCounts[p.position] = count + 1
   }
 
-  // Bench: next 3 best
   const bench = []
   for (const p of sorted) {
     if (bench.length >= 3) break
     if (!used.has(p.player_id)) { bench.push(p); used.add(p.player_id) }
   }
 
-  // Captain = highest scoring starter
   const captain = starters.reduce((best, p) => p.points > best.points ? p : best, starters[0])
 
   const totalPoints = starters.reduce((sum, p) => {
