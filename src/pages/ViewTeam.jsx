@@ -145,7 +145,7 @@ export default function ViewTeam({ userId, displayName, onBack }) {
     const subbedOut = new Set()
     for (let i = 0; i < effective.length; i++) {
       const sid = effective[i]
-      if (playerMinutes[sid] !== 0) continue
+      if (playerMinutes[sid] !== 0 && playerMinutes[sid] !== undefined) continue
       const starter = players.find(p => p.id === sid)
       for (const bid of bench) {
         if (subbedIn.has(bid)) continue
@@ -158,6 +158,13 @@ export default function ViewTeam({ userId, displayName, onBack }) {
             return players.find(p => p.id === id)?.position === bencher.position
           }).length
           if (posCount >= 2) continue
+          if (bencher.position !== starter?.position) {
+            const remainingAtVacated = effective.filter((id, idx) => {
+              if (idx === i) return false
+              return players.find(p => p.id === id)?.position === starter?.position
+            }).length
+            if (remainingAtVacated < 1) continue
+          }
         }
         effective[i] = bid
         subbedIn.add(bid)
