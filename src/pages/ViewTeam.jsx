@@ -151,20 +151,19 @@ export default function ViewTeam({ userId, displayName, onBack }) {
         if (subbedIn.has(bid)) continue
         const bencher = players.find(p => p.id === bid)
         if ((playerMinutes[bid] ?? 0) === 0) continue
-        if ((starter?.position === 'GK') !== (bencher?.position === 'GK')) continue
         if (bencher?.position !== 'GK') {
           const posCount = effective.filter((id, idx) => {
             if (idx === i) return false
             return players.find(p => p.id === id)?.position === bencher.position
           }).length
           if (posCount >= 2) continue
-          if (bencher.position !== starter?.position) {
-            const remainingAtVacated = effective.filter((id, idx) => {
-              if (idx === i) return false
-              return players.find(p => p.id === id)?.position === starter?.position
-            }).length
-            if (remainingAtVacated < 1) continue
-          }
+        }
+        if (starter?.position !== 'GK' && bencher?.position !== starter?.position) {
+          const remainingAtVacated = effective.filter((id, idx) => {
+            if (idx === i) return false
+            return players.find(p => p.id === id)?.position === starter?.position
+          }).length
+          if (remainingAtVacated < 1) continue
         }
         effective[i] = bid
         subbedIn.add(bid)

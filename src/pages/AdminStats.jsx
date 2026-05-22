@@ -182,14 +182,13 @@ export default function AdminStats() {
               if (subbedIn.has(benchSel.player_id)) continue
               const benchStats = statsData?.find(s => s.player_id === benchSel.player_id)
               if (!benchStats || benchStats.minutes_played === 0) continue
-              if ((sel.players.position === 'GK') !== (benchSel.players.position === 'GK')) continue
               if (benchSel.players.position !== 'GK') {
                 const posCount = effectivePositions.filter((pos, idx) => idx !== i && pos === benchSel.players.position).length
                 if (posCount >= 2) continue
-                if (benchSel.players.position !== sel.players.position) {
-                  const remainingAtVacated = effectivePositions.filter((pos, idx) => idx !== i && pos === sel.players.position).length
-                  if (remainingAtVacated < 1) continue
-                }
+              }
+              if (sel.players.position !== 'GK' && benchSel.players.position !== sel.players.position) {
+                const remainingAtVacated = effectivePositions.filter((pos, idx) => idx !== i && pos === sel.players.position).length
+                if (remainingAtVacated < 1) continue
               }
               effectivePositions[i] = benchSel.players.position
               total += calculatePlayerPoints(benchStats, benchSel.players.position, goalsAgainst)
