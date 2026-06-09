@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../components/AuthContext'
 
@@ -25,6 +25,7 @@ export default function TeamSelection() {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
+  const errorRef = useRef(null)
   const [myScore, setMyScore] = useState(null)
   const [editMode, setEditMode] = useState(false)
   const [selectedPlayer, setSelectedPlayer] = useState(null)
@@ -88,6 +89,12 @@ export default function TeamSelection() {
     return `${days[date.getDay()]} ${date.getDate()} ${months[date.getMonth()]} ${h}:${m}`
   }
 
+  useEffect(() => {
+    if (error && errorRef.current) {
+      errorRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [error])
+
   useEffect(() => { fetchData() }, [user])
 
   async function fetchData() {
@@ -149,11 +156,11 @@ export default function TeamSelection() {
     }
 
     if (gwData) {
-      await loadSelectionsForGw(gwData, user.id, gwsData || [])
+      await loadSelectionsForGw(gwData, user.id, gwsData || [], gwData)
     }
   }
 
-  async function loadSelectionsForGw(gw, uid, gws) {
+  async function loadSelectionsForGw(gw, uid, gws, activeGwOverride) {
     setNoTeam(false)
     setCarriedOver(null)
     setSquad([])
@@ -169,7 +176,8 @@ export default function TeamSelection() {
       supabase.from('gameweek_stats').select('player_id, points_calculated, minutes_played').eq('gameweek_id', gw.id),
     ])
 
-    const isActive = activeGw ? gw.id === activeGw.id : false
+    const effectiveActiveGw = activeGwOverride ?? activeGw
+    const isActive = effectiveActiveGw ? gw.id === effectiveActiveGw.id : false
 
     if (statsData?.length) {
       const pts = {}
@@ -392,15 +400,22 @@ export default function TeamSelection() {
   }
 
   async function saveSelection() {
+    if (!activeGw) { setError('No active gameweek — cannot save'); return }
     const validationError = validateSelection()
     if (validationError) { setError(validationError); return }
     setError('')
     setSaving(true)
 
-    await supabase.from('selections')
+    const { error: deleteError } = await supabase.from('selections')
       .delete()
       .eq('user_id', user.id)
       .eq('gameweek_id', activeGw.id)
+
+    if (deleteError) {
+      setError('Could not clear previous selection: ' + deleteError.message)
+      setSaving(false)
+      return
+    }
 
     const rows = squad.map(playerId => ({
       user_id: user.id,
@@ -412,8 +427,14 @@ export default function TeamSelection() {
     }))
 
     const { error: insertError } = await supabase.from('selections').insert(rows)
-    if (insertError) setError(insertError.message)
-    else { setSaved(true); setCarriedOver(null); setTimeout(() => setSaved(false), 3000) }
+    if (insertError) {
+      setError(insertError.message)
+    } else {
+      setSaved(true)
+      setCarriedOver(null)
+      await loadSelectionsForGw(activeGw, user.id, allGameweeks, activeGw)
+      setTimeout(() => setSaved(false), 3000)
+    }
     setSaving(false)
   }
 
@@ -737,7 +758,7 @@ export default function TeamSelection() {
           </div>
         </div>
 
-        {error && <div className="form-error save-error">{error}</div>}
+        {error && <div ref={errorRef} className="form-error save-error">{error}</div>}
         {!isHistorical && !isLocked && (
           <button
             className={`save-btn${saved ? ' saved' : ''}`}
