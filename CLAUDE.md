@@ -49,7 +49,7 @@ Admin access is gated by `profile?.is_admin` (set manually in Supabase; not expo
 | `profiles` | `id` (= auth.uid), `display_name`, `is_admin`, `total_points` |
 | `gameweeks` | `id`, `number`, `label`, `is_active`, `deadline`, `opponent`, `goals_for`, `goals_against`, `is_home` |
 | `selections` | `user_id`, `gameweek_id`, `player_id`, `is_starter`, `is_captain`, `bench_order` — unique(user_id, gameweek_id, player_id) |
-| `gameweek_stats` | `gameweek_id`, `player_id`, `minutes_played`, `goals`, `assists`, `yellow_cards`, `red_cards`, `is_motm`, `penalty_saves`, `points_calculated` — unique(gameweek_id, player_id) |
+| `gameweek_stats` | `gameweek_id`, `player_id`, `minutes_played`, `goals`, `penalties`, `penalties_missed`, `assists`, `yellow_cards`, `red_cards`, `is_motm`, `penalty_saves`, `points_calculated` — unique(gameweek_id, player_id) |
 | `gameweek_scores` | `user_id`, `gameweek_id`, `points`, `excluded_from_standings` — unique(user_id, gameweek_id) |
 | `user_chips` | `user_id`, `chip_name`, `gameweek_id` — unique(user_id, chip_name), unique(user_id, gameweek_id) |
 
@@ -78,7 +78,9 @@ Points are calculated by `calculatePlayerPoints(stats, position, goalsAgainst)` 
 | Yellow card | -1 |
 | Red card | -2 |
 | GK penalty save | +5 |
-| Minimum per player | 0 |
+| Penalty missed (any position) | -2 |
+
+Player scores are **not** floored — a player can finish a gameweek on negative points (e.g. red card + missed penalty, or a GK/DEF conceding many goals).
 
 **Captain:** 2× points (3× with Triple Captain chip).
 
