@@ -57,6 +57,7 @@ create table gameweek_stats (
   goals integer default 0,
   penalties integer default 0,
   penalties_missed integer default 0,
+  position_override text check (position_override in ('GK', 'DEF', 'MID', 'FWD')),
   assists integer default 0,
   clean_sheet boolean default false,
   yellow_cards integer default 0,

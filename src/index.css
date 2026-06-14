@@ -611,6 +611,13 @@ body {
 }
 .stats-table input[type="number"]:focus { outline: none; border-color: var(--green); }
 .stats-table input[type="checkbox"] { accent-color: var(--green); width: 16px; height: 16px; cursor: pointer; }
+.pos-override-select {
+  background: var(--bg2); border: 1px solid var(--border);
+  color: var(--text); border-radius: 4px; padding: 0.3rem 0.2rem;
+  font-size: 0.85rem; cursor: pointer;
+}
+.pos-override-select:focus { outline: none; border-color: var(--green); }
+.pos-override-select.overridden { border-color: var(--green); color: var(--green); font-weight: 700; }
 .pts-cell { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 1rem; color: var(--text-dim); }
 .pts-cell.positive { color: var(--green); }
 .motm-btn {

@@ -49,7 +49,7 @@ Admin access is gated by `profile?.is_admin` (set manually in Supabase; not expo
 | `profiles` | `id` (= auth.uid), `display_name`, `is_admin`, `total_points` |
 | `gameweeks` | `id`, `number`, `label`, `is_active`, `deadline`, `opponent`, `goals_for`, `goals_against`, `is_home` |
 | `selections` | `user_id`, `gameweek_id`, `player_id`, `is_starter`, `is_captain`, `bench_order` — unique(user_id, gameweek_id, player_id) |
-| `gameweek_stats` | `gameweek_id`, `player_id`, `minutes_played`, `goals`, `penalties`, `penalties_missed`, `assists`, `yellow_cards`, `red_cards`, `is_motm`, `penalty_saves`, `points_calculated` — unique(gameweek_id, player_id) |
+| `gameweek_stats` | `gameweek_id`, `player_id`, `minutes_played`, `goals`, `penalties`, `penalties_missed`, `position_override` (nullable GK/DEF/MID/FWD), `assists`, `yellow_cards`, `red_cards`, `is_motm`, `penalty_saves`, `points_calculated` — unique(gameweek_id, player_id) |
 | `gameweek_scores` | `user_id`, `gameweek_id`, `points`, `excluded_from_standings` — unique(user_id, gameweek_id) |
 | `user_chips` | `user_id`, `chip_name`, `gameweek_id` — unique(user_id, chip_name), unique(user_id, gameweek_id) |
 
@@ -81,6 +81,8 @@ Points are calculated by `calculatePlayerPoints(stats, position, goalsAgainst)` 
 | Penalty missed (any position) | -2 |
 
 Player scores are **not** floored — a player can finish a gameweek on negative points (e.g. red card + missed penalty, or a GK/DEF conceding many goals).
+
+**Per-gameweek position override:** Admins can set `gameweek_stats.position_override` (the "Played" dropdown in stats entry) to score a player as a different position for that gameweek only — e.g. a registered FWD who played DEF earns DEF points (goal = +6, clean-sheet points, etc.). The effective position is `position_override ?? players.position`, applied only to point calculation. The player's registered `players.position` is unchanged, and **formation/auto-sub rules are unaffected** — squad limits, min-per-position, and auto-sub eligibility still use the registered positions the team was built with. Players also still display in their registered position everywhere (the override only changes the points value baked into `points_calculated`).
 
 **Captain:** 2× points (3× with Triple Captain chip).
 

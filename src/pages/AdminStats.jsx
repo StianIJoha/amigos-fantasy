@@ -86,7 +86,8 @@ export default function AdminStats() {
       map[p.id] = existing || {
         player_id: p.id, gameweek_id: gwId,
         minutes_played: 0, goals: 0, assists: 0, penalties: 0,
-        penalties_missed: 0, yellow_cards: 0, red_cards: 0, penalty_saves: 0
+        penalties_missed: 0, yellow_cards: 0, red_cards: 0, penalty_saves: 0,
+        position_override: null
       }
       if (existing?.is_motm) foundMotm = p.id
     })
@@ -95,9 +96,10 @@ export default function AdminStats() {
   }
 
   function updateStat(playerId, field, value) {
+    const stringFields = field === 'clean_sheet' || field === 'position_override'
     setStats(prev => ({
       ...prev,
-      [playerId]: { ...prev[playerId], [field]: field === 'clean_sheet' ? value : Number(value) }
+      [playerId]: { ...prev[playerId], [field]: stringFields ? value : Number(value) }
     }))
   }
 
@@ -106,21 +108,25 @@ export default function AdminStats() {
     setSaving(true)
     setScoredMsg('')
     const goalsAgainst = gameweeks.find(g => g.id === selectedGw)?.goals_against ?? null
-    const rows = Object.values(stats).map(s => ({
-      player_id: s.player_id,
-      gameweek_id: selectedGw,
-      minutes_played: s.minutes_played,
-      goals: s.goals,
-      assists: s.assists,
-      penalties: s.penalties,
-      penalties_missed: s.penalties_missed || 0,
-      penalty_saves: s.penalty_saves || 0,
-      clean_sheet: goalsAgainst === 0 && s.minutes_played > 0,
-      is_motm: s.player_id === motmPlayerId,
-      yellow_cards: s.yellow_cards,
-      red_cards: s.red_cards,
-      points_calculated: calculatePlayerPoints({ ...s, is_motm: s.player_id === motmPlayerId }, players.find(p => p.id === s.player_id)?.position, goalsAgainst)
-    }))
+    const rows = Object.values(stats).map(s => {
+      const effectivePosition = s.position_override || players.find(p => p.id === s.player_id)?.position
+      return {
+        player_id: s.player_id,
+        gameweek_id: selectedGw,
+        minutes_played: s.minutes_played,
+        goals: s.goals,
+        assists: s.assists,
+        penalties: s.penalties,
+        penalties_missed: s.penalties_missed || 0,
+        penalty_saves: s.penalty_saves || 0,
+        position_override: s.position_override || null,
+        clean_sheet: goalsAgainst === 0 && s.minutes_played > 0,
+        is_motm: s.player_id === motmPlayerId,
+        yellow_cards: s.yellow_cards,
+        red_cards: s.red_cards,
+        points_calculated: calculatePlayerPoints({ ...s, is_motm: s.player_id === motmPlayerId }, effectivePosition, goalsAgainst)
+      }
+    })
     const { error } = await supabase.from('gameweek_stats').upsert(rows, { onConflict: 'gameweek_id,player_id' })
     if (error) setSaveError(error.message)
     else { setSaveError(''); setSaved(true); setTimeout(() => setSaved(false), 2000) }
@@ -164,7 +170,7 @@ export default function AdminStats() {
         for (const sel of [...starterSels, ...benchSels]) {
           const playerStats = statsData?.find(s => s.player_id === sel.player_id)
           if (!playerStats) continue
-          let pts = calculatePlayerPoints(playerStats, sel.players.position, goalsAgainst)
+          let pts = calculatePlayerPoints(playerStats, playerStats.position_override || sel.players.position, goalsAgainst)
           if (sel.is_captain) pts *= tripleCapUsers.has(userId) ? 3 : 2
           total += pts
         }
@@ -192,12 +198,12 @@ export default function AdminStats() {
                 if (remainingAtVacated < 1) continue
               }
               effectivePositions[i] = benchSel.players.position
-              total += calculatePlayerPoints(benchStats, benchSel.players.position, goalsAgainst)
+              total += calculatePlayerPoints(benchStats, benchStats.position_override || benchSel.players.position, goalsAgainst)
               subbedIn.add(benchSel.player_id)
               break
             }
           } else if (playerStats) {
-            let pts = calculatePlayerPoints(playerStats, sel.players.position, goalsAgainst)
+            let pts = calculatePlayerPoints(playerStats, playerStats.position_override || sel.players.position, goalsAgainst)
             if (sel.is_captain) pts *= tripleCapUsers.has(userId) ? 3 : 2
             total += pts
           }
@@ -333,7 +339,7 @@ export default function AdminStats() {
             <table className="stats-table">
               <thead>
                 <tr>
-                  <th>Player</th><th>Pos</th><th>Mins</th><th>Goals</th><th>Pens</th><th>PM</th>
+                  <th>Player</th><th>Pos</th><th>Played</th><th>Mins</th><th>Goals</th><th>Pens</th><th>PM</th>
                   <th>Assists</th><th>PS</th><th>BB</th><th>Yellow</th><th>Red</th><th>Pts</th>
                 </tr>
               </thead>
@@ -341,11 +347,21 @@ export default function AdminStats() {
                 {POSITIONS.map(pos =>
                   players.filter(p => p.position === pos).map(player => {
                     const s = stats[player.id] || {}
-                    const pts = calculatePlayerPoints({ ...s, is_motm: player.id === motmPlayerId }, pos, gameweeks.find(g => g.id === selectedGw)?.goals_against ?? null)
+                    const effectivePos = s.position_override || pos
+                    const pts = calculatePlayerPoints({ ...s, is_motm: player.id === motmPlayerId }, effectivePos, gameweeks.find(g => g.id === selectedGw)?.goals_against ?? null)
                     return (
                       <tr key={player.id}>
                         <td className="player-name-cell">{player.name}</td>
                         <td><span className={`pos-badge ${pos.toLowerCase()}`}>{pos}</span></td>
+                        <td>
+                          <select
+                            className={`pos-override-select${effectivePos !== pos ? ' overridden' : ''}`}
+                            value={effectivePos}
+                            onChange={e => updateStat(player.id, 'position_override', e.target.value === pos ? null : e.target.value)}
+                          >
+                            {POSITIONS.map(p => <option key={p} value={p}>{p}</option>)}
+                          </select>
+                        </td>
                         <td><input type="number" min="0" max="90" value={s.minutes_played || 0}
                           onChange={e => updateStat(player.id, 'minutes_played', e.target.value)} /></td>
                         <td><input type="number" min="0" value={s.goals || 0}
