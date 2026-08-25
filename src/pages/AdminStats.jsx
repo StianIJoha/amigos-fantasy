@@ -62,19 +62,6 @@ export default function AdminStats() {
       .update({ excluded_from_standings: !current })
       .eq('id', scoreId)
     setGwScores(prev => prev.map(s => s.id === scoreId ? { ...s, excluded_from_standings: !current } : s))
-    await recalcTotals()
-  }
-
-  async function recalcTotals() {
-    const { data: allScores } = await supabase
-      .from('gameweek_scores')
-      .select('user_id, points')
-      .eq('excluded_from_standings', false)
-    const totals = {}
-    allScores?.forEach(s => { totals[s.user_id] = (totals[s.user_id] || 0) + s.points })
-    for (const [uid, pts] of Object.entries(totals)) {
-      await supabase.from('profiles').update({ total_points: pts }).eq('id', uid)
-    }
   }
 
   async function loadStats(gwId, playerList = players) {
@@ -225,7 +212,6 @@ export default function AdminStats() {
     }))
 
     await supabase.from('gameweek_scores').upsert(allRows, { onConflict: 'user_id,gameweek_id' })
-    await recalcTotals()
     await loadGwScores(selectedGw)
 
     setScoredMsg(`✓ Scored ${filteredRows.length} managers!`)

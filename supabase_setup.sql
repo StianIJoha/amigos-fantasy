@@ -121,46 +121,104 @@ insert into players (name, position) values
 insert into gameweeks (number, label, is_active) values (1, 'Gameweek 1', true);
 
 -- =============================================
--- ROW LEVEL SECURITY
+-- FUNCTION: is the calling user an admin?
+--
+-- SECURITY DEFINER so RLS policies can read profiles.is_admin without being
+-- subject to the profiles read policy. `search_path = ''` plus fully
+-- qualified names prevents search_path hijacking.
 -- =============================================
-alter table profiles enable row level security;
-alter table selections enable row level security;
-alter table gameweek_stats enable row level security;
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (select p.is_admin from public.profiles p where p.id = (select auth.uid())),
+    false
+  );
+$$;
+
+revoke execute on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
+-- =============================================
+-- ROW LEVEL SECURITY
+--
+-- The client uses the anon key, which ships in the JS bundle and is public.
+-- Every authorisation decision therefore lives here, never in the app.
+-- =============================================
+alter table players         enable row level security;
+alter table profiles        enable row level security;
+alter table gameweeks       enable row level security;
+alter table selections      enable row level security;
+alter table gameweek_stats  enable row level security;
 alter table gameweek_scores enable row level security;
-alter table players enable row level security;
-alter table gameweeks enable row level security;
-alter table user_chips enable row level security;
+alter table user_chips      enable row level security;
 
--- Players: everyone can read
-create policy "Anyone can read players" on players for select using (true);
+-- ── READ: any logged-in user may read everything ──────────────────────────
+-- Members legitimately see each other's squads and scores. Requiring a
+-- session stops anyone holding the anon key from scraping while logged out.
+-- Permissive policies OR together, so these coexist with the write policies.
+create policy "read_players" on players
+  for select using ((select auth.uid()) is not null);
 
--- Gameweeks: everyone can read
-create policy "Anyone can read gameweeks" on gameweeks for select using (true);
+create policy "read_profiles" on profiles
+  for select using ((select auth.uid()) is not null);
 
--- Profiles: users can read all, update own
-create policy "Anyone can read profiles" on profiles for select using (true);
-create policy "Users can update own profile" on profiles for update using (auth.uid() = id);
-create policy "Users can insert own profile" on profiles for insert with check (auth.uid() = id);
+create policy "read_gameweeks" on gameweeks
+  for select using ((select auth.uid()) is not null);
 
--- Selections: users can read all, manage own
-create policy "Anyone can read selections" on selections for select using (true);
-create policy "Users can manage own selections" on selections for all using (auth.uid() = user_id);
+create policy "read_selections" on selections
+  for select using ((select auth.uid()) is not null);
 
--- Gameweek stats: everyone can read, only admin can write (handled in app)
-create policy "Anyone can read stats" on gameweek_stats for select using (true);
-create policy "Anyone can manage stats" on gameweek_stats for all using (true);
+create policy "read_gameweek_stats" on gameweek_stats
+  for select using ((select auth.uid()) is not null);
 
--- Gameweek scores: everyone can read, app manages writes
-create policy "Anyone can read scores" on gameweek_scores for select using (true);
-create policy "Anyone can manage scores" on gameweek_scores for all using (true);
+create policy "read_gameweek_scores" on gameweek_scores
+  for select using ((select auth.uid()) is not null);
 
--- User chips: all authenticated users can read (needed for score calculation), own for write
-create policy "Authenticated users can read all chips" on user_chips for select using (auth.role() = 'authenticated');
-create policy "Users can insert own chips" on user_chips for insert with check (auth.uid() = user_id);
-create policy "Users can delete own chips" on user_chips for delete using (auth.uid() = user_id);
+create policy "read_user_chips" on user_chips
+  for select using ((select auth.uid()) is not null);
 
--- Admin can manage gameweeks
-create policy "Anyone can manage gameweeks" on gameweeks for all using (true);
+-- ── WRITE: admin only ─────────────────────────────────────────────────────
+create policy "admin_write_gameweeks" on gameweeks
+  for all using (public.is_admin()) with check (public.is_admin());
+
+create policy "admin_write_gameweek_stats" on gameweek_stats
+  for all using (public.is_admin()) with check (public.is_admin());
+
+create policy "admin_write_gameweek_scores" on gameweek_scores
+  for all using (public.is_admin()) with check (public.is_admin());
+
+-- ── WRITE: own rows only ──────────────────────────────────────────────────
+create policy "own_selections" on selections
+  for all
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+create policy "own_chips_insert" on user_chips
+  for insert with check ((select auth.uid()) = user_id);
+
+create policy "own_chips_delete" on user_chips
+  for delete using ((select auth.uid()) = user_id);
+
+-- ── profiles: deliberately NO update policy ───────────────────────────────
+-- Default-deny is what stops a user self-granting is_admin. It costs nothing
+-- because the app never updates a profile row; is_admin is set from the
+-- Supabase dashboard (service role, which bypasses RLS).
+--
+-- Adding display-name editing later needs a narrow policy PLUS a BEFORE
+-- UPDATE trigger rejecting changes to is_admin / total_points -- RLS alone
+-- cannot restrict which columns an update touches.
+--
+-- The insert policy is a fallback; signup inserts via handle_new_user().
+create policy "insert_own_profile" on profiles
+  for insert with check ((select auth.uid()) = id);
+
+-- players has no write policy: default-deny. Roster is managed from the
+-- Supabase dashboard.
 
 -- =============================================
 -- FUNCTION: Auto-create profile on signup

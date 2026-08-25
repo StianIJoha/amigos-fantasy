@@ -128,4 +128,25 @@ After **any** change, update the relevant files before committing:
 
 ## RLS Notes
 
-The Supabase client uses the anon key — RLS is always enforced. Admin operations that need to write on behalf of other users **must** use a `SECURITY DEFINER` RPC function, not direct table writes. The `carry_over_missing_selections` RPC is the existing example of this pattern.
+The Supabase client uses the anon key, which **ships in the JS bundle and is public**. Every authorisation decision must live in a Postgres RLS policy — a client-side check like `profile?.is_admin` only hides UI, it does not protect data. `supabase_setup.sql` holds the canonical policy set; `migrations/001_rls_hardening.sql` is the migration that established it.
+
+The model:
+
+| Table | Read | Write |
+|-------|------|-------|
+| `players` | logged-in | none (default-deny; managed in the Supabase dashboard) |
+| `profiles` | logged-in | insert own only — **no update policy** |
+| `gameweeks` | logged-in | admin only |
+| `gameweek_stats` | logged-in | admin only |
+| `gameweek_scores` | logged-in | admin only |
+| `selections` | logged-in | own rows only |
+| `user_chips` | logged-in | own rows only (insert/delete) |
+
+Admin writes are gated by `public.is_admin()` — a `stable security definer` function with `search_path = ''` that reads `profiles.is_admin` for `auth.uid()`. Because the admin acts under their own JWT, direct table writes work for `gameweek_stats` / `gameweek_scores` / `gameweeks`; no RPC is needed for those.
+
+**Two rules that follow from this:**
+
+1. Admin operations that write **on behalf of another user** still need a `SECURITY DEFINER` RPC — `is_admin()` policies gate the *caller*, not the *target row's owner*. `carry_over_missing_selections` is the existing example.
+2. `profiles` has **no UPDATE policy on purpose.** That is what stops a user self-granting `is_admin = true` from the browser console. RLS cannot restrict *which columns* an update touches, so re-enabling profile edits (e.g. renaming yourself) requires a narrow policy **plus** a `BEFORE UPDATE` trigger rejecting changes to `is_admin` and `total_points`.
+
+`profiles.total_points` is vestigial — nothing reads or writes it. `Leaderboard.jsx` computes standings client-side from `gameweek_scores`.
